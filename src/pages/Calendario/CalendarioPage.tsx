@@ -29,7 +29,7 @@ export const CalendarioPage: React.FC = () => {
 
   // Modal Cambiar Estado
   const [showEstadoModal, setShowEstadoModal] = useState(false);
-  const [nuevoEstado, setNuevoEstado] = useState<EstadoTurno>('Pendiente');
+  const [nuevoEstado, setNuevoEstado] = useState<EstadoTurno>('Reservado');
   const [submittingEstado, setSubmittingEstado] = useState(false);
 
   // Calculate start/end of current month or day
@@ -103,8 +103,7 @@ export const CalendarioPage: React.FC = () => {
 
   const handleEventoClick = (ev: CalendarioEventoDto) => {
     setSelectedEvento(ev);
-    if (ev.extendedProps.estado === 'Libre') {
-      setSelectedPacienteId(null);
+    if (ev.extendedProps.estado === 'Disponible') {setSelectedPacienteId(null);
       setPacienteSearch('');
       setMotivoTurno('');
       setPacientesList([]);
@@ -393,10 +392,8 @@ export const CalendarioPage: React.FC = () => {
                       value={nuevoEstado}
                       onChange={(e) => setNuevoEstado(e.target.value as EstadoTurno)}
                     >
-                      <option value="Pendiente">Pendiente</option>
+                      <option value="Reservado">Reservado</option>
                       <option value="Confirmado">Confirmado</option>
-                      <option value="EnEspera">En Espera</option>
-                      <option value="EnAtencion">En Atención</option>
                       <option value="Atendido">Atendido</option>
                       <option value="Cancelado">Cancelado</option>
                       <option value="Ausente">Ausente</option>

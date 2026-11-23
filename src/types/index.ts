@@ -87,7 +87,7 @@ export interface MedicoCrearEditar {
   especialidadId: number;
 }
 
-export type EstadoTurno = 'Libre' | 'Pendiente' | 'Confirmado' | 'EnEspera' | 'EnAtencion' | 'Atendido' | 'Cancelado' | 'Ausente';
+export type EstadoTurno = 'Disponible' | 'Reservado' | 'Confirmado' | 'Atendido' | 'Cancelado' | 'Ausente' | 'Libre' | 'Pendiente' | 'EnEspera' | 'EnAtencion';
 
 export interface TurnoItem {
   turnoId: number;

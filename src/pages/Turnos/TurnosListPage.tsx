@@ -28,7 +28,7 @@ export const TurnosListPage: React.FC = () => {
   // Modal Cambiar Estado
   const [showEstadoModal, setShowEstadoModal] = useState(false);
   const [turnoParaEstado, setTurnoParaEstado] = useState<TurnoItem | null>(null);
-  const [nuevoEstado, setNuevoEstado] = useState<EstadoTurno>('Pendiente');
+  const [nuevoEstado, setNuevoEstado] = useState<EstadoTurno>('Disponible');
   const [motivoConsulta, setMotivoConsulta] = useState('');
   const [submittingEstado, setSubmittingEstado] = useState(false);
 
@@ -102,16 +102,12 @@ export const TurnosListPage: React.FC = () => {
 
   const getBadgeEstado = (estado: EstadoTurno) => {
     switch (estado) {
-      case 'Libre':
+      case 'Disponible':
         return 'bg-secondary-subtle text-secondary';
-      case 'Pendiente':
+      case 'Reservado':
         return 'bg-warning-subtle text-warning-emphasis border border-warning-subtle';
       case 'Confirmado':
         return 'bg-primary-subtle text-primary border border-primary-subtle';
-      case 'EnEspera':
-        return 'bg-info-subtle text-info border border-info-subtle';
-      case 'EnAtencion':
-        return 'bg-dark text-white';
       case 'Atendido':
         return 'bg-success-subtle text-success border border-success-subtle';
       case 'Cancelado':
@@ -167,11 +163,9 @@ export const TurnosListPage: React.FC = () => {
                 onChange={(e) => setSelectedEstado(e.target.value as EstadoTurno | '')}
               >
                 <option value="">Todos los estados</option>
-                <option value="Libre">Libre</option>
-                <option value="Pendiente">Pendiente</option>
+                <option value="Disponible">Disponible</option>
+                <option value="Reservado">Reservado</option>
                 <option value="Confirmado">Confirmado</option>
-                <option value="EnEspera">En Espera</option>
-                <option value="EnAtencion">En Atención</option>
                 <option value="Atendido">Atendido</option>
                 <option value="Cancelado">Cancelado</option>
                 <option value="Ausente">Ausente</option>
@@ -345,11 +339,9 @@ export const TurnosListPage: React.FC = () => {
                       value={nuevoEstado}
                       onChange={(e) => setNuevoEstado(e.target.value as EstadoTurno)}
                     >
-                      <option value="Libre">Libre</option>
-                      <option value="Pendiente">Pendiente</option>
+                      <option value="Disponible">Disponible</option>
+                      <option value="Reservado">Reservado</option>
                       <option value="Confirmado">Confirmado</option>
-                      <option value="EnEspera">En Espera</option>
-                      <option value="EnAtencion">En Atención</option>
                       <option value="Atendido">Atendido</option>
                       <option value="Cancelado">Cancelado</option>
                       <option value="Ausente">Ausente</option>
