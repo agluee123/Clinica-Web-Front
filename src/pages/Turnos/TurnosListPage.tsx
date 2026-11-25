@@ -93,10 +93,27 @@ export const TurnosListPage: React.FC = () => {
       } else {
         setAlert({ type: 'danger', text: res.message || 'Error al actualizar el estado.' });
       }
-    } catch {
-      setAlert({ type: 'danger', text: 'Error de conexión al actualizar estado.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Error de conexión al actualizar estado.';
+      setAlert({ type: 'danger', text: msg });
     } finally {
       setSubmittingEstado(false);
+    }
+  };
+
+  const handleCancelarTurno = async (t: TurnoItem) => {
+    if (!window.confirm(`¿Estás seguro de cancelar el turno ID ${t.turnoId} del ${new Date(t.fechaHoraInicio).toLocaleString()}?`)) return;
+    try {
+      const res = await turnosService.cancelar(t.turnoId);
+      if (res.success) {
+        setAlert({ type: 'success', text: 'Turno cancelado exitosamente.' });
+        fetchTurnos(currentPage);
+      } else {
+        setAlert({ type: 'danger', text: res.message || 'Error al cancelar turno.' });
+      }
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Error al conectar para cancelar turno.';
+      setAlert({ type: 'danger', text: msg });
     }
   };
 
@@ -283,6 +300,15 @@ export const TurnosListPage: React.FC = () => {
                               >
                                 <i className="bi bi-clipboard2-pulse me-1"></i> Atender
                               </Link>
+                            )}
+                            {t.estado !== 'Cancelado' && (
+                              <button
+                                onClick={() => handleCancelarTurno(t)}
+                                className="btn btn-outline-danger"
+                                title="Cancelar Turno"
+                              >
+                                <i className="bi bi-x-circle me-1"></i> Cancelar
+                              </button>
                             )}
                           </div>
                         </td>

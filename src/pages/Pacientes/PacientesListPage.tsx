@@ -107,7 +107,7 @@ export const PacientesListPage: React.FC = () => {
       setSubmitting(true);
       if (modalMode === 'create') {
         const res = await pacientesService.create(formData);
-        if (res.success) {
+        if (res.success || (res as any).pacienteId) {
           setAlert({ type: 'success', text: 'Paciente registrado exitosamente.' });
           setShowModal(false);
           fetchPacientes(currentPage, searchTerm);
@@ -124,8 +124,9 @@ export const PacientesListPage: React.FC = () => {
           setAlert({ type: 'danger', text: res.message || 'Error al actualizar.' });
         }
       }
-    } catch {
-      setAlert({ type: 'danger', text: 'Ocurrió un error inesperado al procesar la solicitud.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Ocurrió un error inesperado al procesar la solicitud.';
+      setAlert({ type: 'danger', text: msg });
     } finally {
       setSubmitting(false);
     }
@@ -143,8 +144,9 @@ export const PacientesListPage: React.FC = () => {
       } else {
         setAlert({ type: 'danger', text: res.message || 'No se pudo eliminar el paciente.' });
       }
-    } catch {
-      setAlert({ type: 'danger', text: 'Error al eliminar el paciente.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Error al eliminar el paciente.';
+      setAlert({ type: 'danger', text: msg });
     }
   };
 

@@ -135,7 +135,7 @@ export const AtencionConsultaPage: React.FC = () => {
         recetas,
       });
 
-      if (res.success) {
+      if (res.success || (res as any).consultaId) {
         setAlert({ type: 'success', text: 'Consulta y evolución médica guardada exitosamente.' });
         setTimeout(() => {
           navigate('/calendario');
@@ -143,8 +143,9 @@ export const AtencionConsultaPage: React.FC = () => {
       } else {
         setAlert({ type: 'danger', text: res.message || 'Error al guardar la consulta.' });
       }
-    } catch {
-      setAlert({ type: 'danger', text: 'Ocurrió un error al intentar guardar la consulta médica.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Ocurrió un error al intentar guardar la consulta médica.';
+      setAlert({ type: 'danger', text: msg });
     } finally {
       setSaving(false);
     }

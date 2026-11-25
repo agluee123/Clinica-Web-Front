@@ -75,7 +75,7 @@ export const ObrasSocialesListPage: React.FC = () => {
       setSubmitting(true);
       if (modalMode === 'create') {
         const res = await obrasSocialesService.create({ nombre, codigo });
-        if (res.success) {
+        if (res.success || (res as any).obraSocialId) {
           setAlert({ type: 'success', text: 'Obra social registrada con éxito.' });
           setShowModal(false);
           fetchObras(currentPage, searchTerm);
@@ -92,8 +92,9 @@ export const ObrasSocialesListPage: React.FC = () => {
           setAlert({ type: 'danger', text: res.message || 'Error al actualizar.' });
         }
       }
-    } catch {
-      setAlert({ type: 'danger', text: 'Error al conectar con el servidor.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Error al conectar con el servidor.';
+      setAlert({ type: 'danger', text: msg });
     } finally {
       setSubmitting(false);
     }
@@ -111,8 +112,9 @@ export const ObrasSocialesListPage: React.FC = () => {
       } else {
         setAlert({ type: 'danger', text: res.message || 'No se pudo eliminar la obra social.' });
       }
-    } catch {
-      setAlert({ type: 'danger', text: 'Error al eliminar.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Error al eliminar la obra social.';
+      setAlert({ type: 'danger', text: msg });
     }
   };
 

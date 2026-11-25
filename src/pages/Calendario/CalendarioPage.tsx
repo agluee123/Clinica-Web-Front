@@ -130,8 +130,9 @@ export const CalendarioPage: React.FC = () => {
       } else {
         setAlert({ type: 'danger', text: res.message || 'Error al asignar turno.' });
       }
-    } catch {
-      setAlert({ type: 'danger', text: 'Error al conectar con el servidor.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Error al conectar con el servidor.';
+      setAlert({ type: 'danger', text: msg });
     } finally {
       setSubmittingAsignar(false);
     }
@@ -150,8 +151,9 @@ export const CalendarioPage: React.FC = () => {
       } else {
         setAlert({ type: 'danger', text: res.message || 'Error al actualizar estado.' });
       }
-    } catch {
-      setAlert({ type: 'danger', text: 'Error de conexión.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Error de conexión al actualizar estado.';
+      setAlert({ type: 'danger', text: msg });
     } finally {
       setSubmittingEstado(false);
     }

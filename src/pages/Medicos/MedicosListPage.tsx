@@ -110,7 +110,7 @@ export const MedicosListPage: React.FC = () => {
       setSubmitting(true);
       if (modalMode === 'create') {
         const res = await medicosService.create(formData);
-        if (res.success) {
+        if (res.success || (res as any).medicoId) {
           setAlert({ type: 'success', text: 'Médico registrado exitosamente.' });
           setShowModal(false);
           fetchMedicos(currentPage, searchTerm, selectedEsp);
@@ -127,8 +127,9 @@ export const MedicosListPage: React.FC = () => {
           setAlert({ type: 'danger', text: res.message || 'Error al actualizar.' });
         }
       }
-    } catch {
-      setAlert({ type: 'danger', text: 'Error al procesar la solicitud.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Error al procesar la solicitud.';
+      setAlert({ type: 'danger', text: msg });
     } finally {
       setSubmitting(false);
     }
@@ -161,8 +162,9 @@ export const MedicosListPage: React.FC = () => {
       } else {
         setAlert({ type: 'danger', text: res.message || 'No se pudieron generar los turnos.' });
       }
-    } catch {
-      setAlert({ type: 'danger', text: 'Error al generar los turnos.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Error al generar los turnos.';
+      setAlert({ type: 'danger', text: msg });
     } finally {
       setGeneratingTurnos(false);
     }
@@ -180,8 +182,9 @@ export const MedicosListPage: React.FC = () => {
       } else {
         setAlert({ type: 'danger', text: res.message || 'No se pudo eliminar el médico.' });
       }
-    } catch {
-      setAlert({ type: 'danger', text: 'Error al eliminar el médico.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Error al eliminar el médico.';
+      setAlert({ type: 'danger', text: msg });
     }
   };
 

@@ -96,15 +96,16 @@ export const UsuariosListPage: React.FC = () => {
     try {
       setSubmitting(true);
       const res = await usuariosService.create(createData);
-      if (res.success) {
+      if (res.success || (res as any).id) {
         setAlert({ type: 'success', text: 'Usuario creado exitosamente.' });
         setShowCreateModal(false);
         fetchUsuarios(currentPage, searchTerm);
       } else {
         setAlert({ type: 'danger', text: res.message || 'Error al crear el usuario.' });
       }
-    } catch {
-      setAlert({ type: 'danger', text: 'Error al procesar la solicitud.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Error al procesar la solicitud.';
+      setAlert({ type: 'danger', text: msg });
     } finally {
       setSubmitting(false);
     }
@@ -137,8 +138,9 @@ export const UsuariosListPage: React.FC = () => {
       } else {
         setAlert({ type: 'danger', text: res.message || 'Error al actualizar usuario.' });
       }
-    } catch {
-      setAlert({ type: 'danger', text: 'Error de conexión al actualizar.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Error de conexión al actualizar.';
+      setAlert({ type: 'danger', text: msg });
     } finally {
       setSubmitting(false);
     }
@@ -156,8 +158,9 @@ export const UsuariosListPage: React.FC = () => {
       } else {
         setAlert({ type: 'danger', text: res.message || 'No se pudo eliminar el usuario.' });
       }
-    } catch {
-      setAlert({ type: 'danger', text: 'Error al eliminar usuario.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Error al eliminar usuario.';
+      setAlert({ type: 'danger', text: msg });
     }
   };
 
