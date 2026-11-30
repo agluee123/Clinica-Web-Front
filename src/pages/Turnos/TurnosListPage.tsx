@@ -1,18 +1,133 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback, memo } from 'react';
 import { Link } from 'react-router-dom';
 import { turnosService } from '../../api/turnosService';
 import { catalogosService } from '../../api/catalogosService';
 import { TurnoItem, EstadoTurno, MedicoCatalogo } from '../../types';
 import { Paginator } from '../../components/Common/Paginator';
-import { LoadingSpinner } from '../../components/Common/LoadingSpinner';
+import { TableSkeleton } from '../../components/Common/LoadingSpinner';
 import { AlertMessage } from '../../components/Common/AlertMessage';
+
+// Vercel Rule 5.6: Memoized row component
+const TurnoRow: React.FC<{
+  turno: TurnoItem;
+  onOpenEstado: (t: TurnoItem) => void;
+  onCancelar: (t: TurnoItem) => void;
+}> = memo(({ turno, onOpenEstado, onCancelar }) => {
+  const getBadgeClass = (estado: string) => {
+    switch (estado) {
+      case 'Disponible':
+        return 'badge-soft-success';
+      case 'Reservado':
+        return 'badge-soft-warning';
+      case 'Confirmado':
+        return 'badge-soft-primary';
+      case 'Atendido':
+        return 'badge-soft-success';
+      case 'Cancelado':
+        return 'badge-soft-danger';
+      case 'Ausente':
+        return 'badge-soft-secondary';
+      default:
+        return 'badge-soft-secondary';
+    }
+  };
+
+  return (
+    <tr>
+      <td>
+        <div>
+          <span className="fw-bold d-block text-primary">
+            {new Date(turno.fechaHoraInicio).toLocaleDateString([], {
+              weekday: 'short',
+              day: '2-digit',
+              month: '2-digit',
+            })}
+          </span>
+          <small className="text-secondary" style={{ fontSize: '0.78rem' }}>
+            {new Date(turno.fechaHoraInicio).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            {' - '}
+            {new Date(turno.fechaHoraFin).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          </small>
+        </div>
+      </td>
+      <td>
+        <span className="fw-semibold text-primary-emphasis d-block">{turno.medicoNombre || 'Médico'}</span>
+        {turno.especialidadNombre && (
+          <small className="text-secondary" style={{ fontSize: '0.78rem' }}>
+            {turno.especialidadNombre}
+          </small>
+        )}
+      </td>
+      <td>
+        {turno.pacienteNombre ? (
+          <div>
+            <span className="fw-medium text-primary-emphasis d-block">{turno.pacienteNombre}</span>
+            {turno.pacienteDocumento && (
+              <small className="text-secondary" style={{ fontSize: '0.78rem' }}>
+                Doc: {turno.pacienteDocumento}
+              </small>
+            )}
+          </div>
+        ) : (
+          <span className="badge badge-soft-secondary">Libre / Sin paciente</span>
+        )}
+      </td>
+      <td>
+        {turno.consultorioNombre ? (
+          <span className="small text-secondary">{turno.consultorioNombre}</span>
+        ) : (
+          <span className="small text-muted">-</span>
+        )}
+      </td>
+      <td>
+        <span className={`badge ${getBadgeClass(turno.estado)} px-2 py-1 rounded-pill small`}>
+          <span className="badge-status-dot bg-current"></span>
+          {turno.estado}
+        </span>
+      </td>
+      <td className="text-end">
+        <div className="btn-group btn-group-sm shadow-xs">
+          <button
+            type="button"
+            onClick={() => onOpenEstado(turno)}
+            className="btn btn-outline-secondary"
+            title="Cambiar Estado"
+          >
+            <i className="bi bi-arrow-repeat me-1"></i> Estado
+          </button>
+          {turno.pacienteId && (
+            <Link
+              to={`/consultas/atender/${turno.turnoId}`}
+              className="btn btn-outline-primary"
+              title="Atender Consulta"
+            >
+              <i className="bi bi-clipboard2-pulse me-1"></i> Atender
+            </Link>
+          )}
+          {turno.estado !== 'Cancelado' && (
+            <button
+              type="button"
+              onClick={() => onCancelar(turno)}
+              className="btn btn-outline-danger"
+              title="Cancelar Turno"
+            >
+              <i className="bi bi-x-circle"></i>
+            </button>
+          )}
+        </div>
+      </td>
+    </tr>
+  );
+});
+
+TurnoRow.displayName = 'TurnoRow';
 
 export const TurnosListPage: React.FC = () => {
   const [turnos, setTurnos] = useState<TurnoItem[]>([]);
   const [medicos, setMedicos] = useState<MedicoCatalogo[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Filtros
+  // Filters
   const [selectedMedico, setSelectedMedico] = useState<number | undefined>(undefined);
   const [selectedEstado, setSelectedEstado] = useState<EstadoTurno | ''>('');
   const [fechaDesde, setFechaDesde] = useState<string>('');
@@ -32,7 +147,7 @@ export const TurnosListPage: React.FC = () => {
   const [motivoConsulta, setMotivoConsulta] = useState('');
   const [submittingEstado, setSubmittingEstado] = useState(false);
 
-  const fetchTurnos = async (page = currentPage) => {
+  const fetchTurnos = useCallback(async (page = 1) => {
     try {
       setLoading(true);
       const res = await turnosService.getAll({
@@ -47,16 +162,33 @@ export const TurnosListPage: React.FC = () => {
       setCurrentPage(res.pageNumber);
       setTotalPages(res.totalPages);
       setTotalCount(res.totalCount);
-    } catch {
-      setAlert({ type: 'danger', text: 'Error al cargar los turnos.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Error al cargar los turnos.';
+      setAlert({ type: 'danger', text: msg });
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedMedico, selectedEstado, fechaDesde, fechaHasta]);
 
+  // Vercel Rule 1.5: Parallel initial loading
   useEffect(() => {
-    fetchTurnos(1);
-    catalogosService.getMedicos().then(setMedicos).catch(() => {});
+    Promise.all([
+      turnosService.getAll({ pageNumber: 1, pageSize }),
+      catalogosService.getMedicos().catch(() => []),
+    ])
+      .then(([turnosRes, medicosRes]) => {
+        setTurnos(turnosRes.items);
+        setCurrentPage(turnosRes.pageNumber);
+        setTotalPages(turnosRes.totalPages);
+        setTotalCount(turnosRes.totalCount);
+        setMedicos(medicosRes);
+      })
+      .catch(() => {
+        setAlert({ type: 'danger', text: 'Error al cargar los turnos.' });
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
   const handleFilterSubmit = (e: React.FormEvent) => {
@@ -73,12 +205,12 @@ export const TurnosListPage: React.FC = () => {
     setTimeout(() => fetchTurnos(1), 0);
   };
 
-  const handleOpenCambiarEstado = (t: TurnoItem) => {
+  const handleOpenCambiarEstado = useCallback((t: TurnoItem) => {
     setTurnoParaEstado(t);
     setNuevoEstado(t.estado);
     setMotivoConsulta(t.motivoConsulta || '');
     setShowEstadoModal(true);
-  };
+  }, []);
 
   const handleSaveEstadoSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,8 +233,8 @@ export const TurnosListPage: React.FC = () => {
     }
   };
 
-  const handleCancelarTurno = async (t: TurnoItem) => {
-    if (!window.confirm(`¿Estás seguro de cancelar el turno ID ${t.turnoId} del ${new Date(t.fechaHoraInicio).toLocaleString()}?`)) return;
+  const handleCancelarTurno = useCallback(async (t: TurnoItem) => {
+    if (!window.confirm(`¿Estás seguro de cancelar el turno ID #${t.turnoId} del ${new Date(t.fechaHoraInicio).toLocaleString()}?`)) return;
     try {
       const res = await turnosService.cancelar(t.turnoId);
       if (res.success) {
@@ -112,129 +244,115 @@ export const TurnosListPage: React.FC = () => {
         setAlert({ type: 'danger', text: res.message || 'Error al cancelar turno.' });
       }
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.response?.data?.title || 'Error al conectar para cancelar turno.';
+      const msg = err.response?.data?.message || err.response?.data?.title || 'Error al cancelar el turno.';
       setAlert({ type: 'danger', text: msg });
     }
-  };
-
-  const getBadgeEstado = (estado: EstadoTurno) => {
-    switch (estado) {
-      case 'Disponible':
-        return 'bg-secondary-subtle text-secondary';
-      case 'Reservado':
-        return 'bg-warning-subtle text-warning-emphasis border border-warning-subtle';
-      case 'Confirmado':
-        return 'bg-primary-subtle text-primary border border-primary-subtle';
-      case 'Atendido':
-        return 'bg-success-subtle text-success border border-success-subtle';
-      case 'Cancelado':
-        return 'bg-danger-subtle text-danger border border-danger-subtle';
-      case 'Ausente':
-        return 'bg-dark-subtle text-dark border';
-      default:
-        return 'bg-secondary';
-    }
-  };
+  }, [currentPage, fetchTurnos]);
 
   return (
-    <div>
+    <div className="py-3">
+      {/* Header */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
-          <h2 className="fw-bold mb-1">Turnos</h2>
-          <p className="text-muted small mb-0">Listado, filtrado y administración general de turnos</p>
+          <h2 className="fw-bold mb-1 tracking-tight">Turnos Médicos</h2>
+          <p className="text-secondary small mb-0">Listado general, filtrado por profesional y administración de estados</p>
         </div>
-        <Link to="/calendario" className="btn btn-outline-primary d-flex align-items-center gap-2 shadow-sm">
-          <i className="bi bi-calendar3"></i> Ver en Calendario
-        </Link>
-      </div>
-
-      {alert && (
-        <AlertMessage type={alert.type} message={alert.text} onClose={() => setAlert(null)} />
-      )}
-
-      {/* Tarjeta de Filtros */}
-      <div className="card shadow-sm mb-4">
-        <div className="card-body">
-          <form onSubmit={handleFilterSubmit} className="row g-2 align-items-end">
-            <div className="col-12 col-md-3">
-              <label className="form-label small fw-semibold">Médico</label>
-              <select
-                className="form-select"
-                value={selectedMedico || ''}
-                onChange={(e) => setSelectedMedico(e.target.value ? parseInt(e.target.value) : undefined)}
-              >
-                <option value="">Todos los médicos</option>
-                {medicos.map((m) => (
-                  <option key={m.medicoId} value={m.medicoId}>
-                    {m.nombreCompleto} ({m.especialidadNombre || 'General'})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="col-12 col-md-3">
-              <label className="form-label small fw-semibold">Estado</label>
-              <select
-                className="form-select"
-                value={selectedEstado}
-                onChange={(e) => setSelectedEstado(e.target.value as EstadoTurno | '')}
-              >
-                <option value="">Todos los estados</option>
-                <option value="Disponible">Disponible</option>
-                <option value="Reservado">Reservado</option>
-                <option value="Confirmado">Confirmado</option>
-                <option value="Atendido">Atendido</option>
-                <option value="Cancelado">Cancelado</option>
-                <option value="Ausente">Ausente</option>
-              </select>
-            </div>
-
-            <div className="col-6 col-md-2">
-              <label className="form-label small fw-semibold">Desde</label>
-              <input
-                type="date"
-                className="form-control"
-                value={fechaDesde}
-                onChange={(e) => setFechaDesde(e.target.value)}
-              />
-            </div>
-
-            <div className="col-6 col-md-2">
-              <label className="form-label small fw-semibold">Hasta</label>
-              <input
-                type="date"
-                className="form-control"
-                value={fechaHasta}
-                onChange={(e) => setFechaHasta(e.target.value)}
-              />
-            </div>
-
-            <div className="col-12 col-md-2 d-flex gap-2">
-              <button type="submit" className="btn btn-primary flex-grow-1">
-                Filtrar
-              </button>
-              <button type="button" onClick={handleResetFilters} className="btn btn-outline-secondary" title="Limpiar filtros">
-                <i className="bi bi-x-circle"></i>
-              </button>
-            </div>
-          </form>
+        <div className="d-flex gap-2">
+          <Link to="/calendario" className="btn btn-outline-primary d-inline-flex align-items-center gap-2 rounded-pill px-4 shadow-xs">
+            <i className="bi bi-calendar3"></i>
+            <span>Ver Agenda Calendario</span>
+          </Link>
         </div>
       </div>
 
-      {/* Tabla de Turnos */}
-      <div className="card shadow-sm">
+      {alert && <AlertMessage type={alert.type} message={alert.text} onClose={() => setAlert(null)} />}
+
+      {/* Filter Card */}
+      <div className="card shadow-xs border mb-4 p-3">
+        <form onSubmit={handleFilterSubmit} className="row g-2 align-items-end">
+          <div className="col-12 col-md-3">
+            <label className="form-label small fw-semibold text-secondary">Profesional Médico</label>
+            <select
+              className="form-select"
+              value={selectedMedico || ''}
+              onChange={(e) => setSelectedMedico(e.target.value ? parseInt(e.target.value) : undefined)}
+            >
+              <option value="">Todos los médicos</option>
+              {medicos.map((m) => (
+                <option key={m.medicoId} value={m.medicoId}>
+                  {m.nombreCompleto} ({m.especialidadNombre || 'General'})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="col-12 col-md-3">
+            <label className="form-label small fw-semibold text-secondary">Estado del Turno</label>
+            <select
+              className="form-select"
+              value={selectedEstado}
+              onChange={(e) => setSelectedEstado(e.target.value as EstadoTurno | '')}
+            >
+              <option value="">Todos los estados</option>
+              <option value="Disponible">Disponible</option>
+              <option value="Reservado">Reservado</option>
+              <option value="Confirmado">Confirmado</option>
+              <option value="Atendido">Atendido</option>
+              <option value="Cancelado">Cancelado</option>
+              <option value="Ausente">Ausente</option>
+            </select>
+          </div>
+
+          <div className="col-6 col-md-2">
+            <label className="form-label small fw-semibold text-secondary">Desde</label>
+            <input
+              type="date"
+              className="form-control"
+              value={fechaDesde}
+              onChange={(e) => setFechaDesde(e.target.value)}
+            />
+          </div>
+
+          <div className="col-6 col-md-2">
+            <label className="form-label small fw-semibold text-secondary">Hasta</label>
+            <input
+              type="date"
+              className="form-control"
+              value={fechaHasta}
+              onChange={(e) => setFechaHasta(e.target.value)}
+            />
+          </div>
+
+          <div className="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" className="btn btn-primary w-100 rounded-pill shadow-xs">
+              Filtrar
+            </button>
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="btn btn-outline-secondary rounded-pill px-3 shadow-xs"
+              title="Limpiar filtros"
+            >
+              <i className="bi bi-arrow-counterclockwise"></i>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Main Table Card */}
+      <div className="card shadow-sm border overflow-hidden">
         {loading ? (
-          <LoadingSpinner message="Cargando turnos..." />
+          <TableSkeleton rows={7} />
         ) : (
           <>
             <div className="table-responsive">
-              <table className="table table-hover align-middle mb-0">
-                <thead className="table-light">
+              <table className="table align-middle">
+                <thead>
                   <tr>
-                    <th>Fecha y Hora</th>
-                    <th>Médico</th>
+                    <th>Fecha y Horario</th>
+                    <th>Médico & Especialidad</th>
                     <th>Paciente</th>
-                    <th>Motivo</th>
+                    <th>Consultorio</th>
                     <th>Estado</th>
                     <th className="text-end">Acciones</th>
                   </tr>
@@ -242,83 +360,19 @@ export const TurnosListPage: React.FC = () => {
                 <tbody>
                   {turnos.length > 0 ? (
                     turnos.map((t) => (
-                      <tr key={t.turnoId}>
-                        <td>
-                          <div>
-                            <span className="fw-bold d-block text-primary">
-                              {new Date(t.fechaHoraInicio).toLocaleDateString([], {
-                                weekday: 'short',
-                                day: '2-digit',
-                                month: '2-digit',
-                              })}
-                            </span>
-                            <small className="text-muted">
-                              {new Date(t.fechaHoraInicio).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                              {' - '}
-                              {new Date(t.fechaHoraFin).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </small>
-                          </div>
-                        </td>
-                        <td>
-                          <span className="fw-semibold d-block">{t.medicoNombre || 'Médico'}</span>
-                          {t.especialidadNombre && (
-                            <small className="text-muted">{t.especialidadNombre}</small>
-                          )}
-                        </td>
-                        <td>
-                          {t.pacienteNombre ? (
-                            <div>
-                              <span className="fw-medium">{t.pacienteNombre}</span>
-                              {t.pacienteDocumento && (
-                                <small className="text-muted d-block">DNI: {t.pacienteDocumento}</small>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="badge bg-light text-secondary border">Sin paciente</span>
-                          )}
-                        </td>
-                        <td>
-                          <small className="text-muted">{t.motivoConsulta || '-'}</small>
-                        </td>
-                        <td>
-                          <span className={`badge ${getBadgeEstado(t.estado)}`}>{t.estado}</span>
-                        </td>
-                        <td className="text-end">
-                          <div className="btn-group btn-group-sm">
-                            <button
-                              onClick={() => handleOpenCambiarEstado(t)}
-                              className="btn btn-outline-secondary"
-                              title="Cambiar Estado"
-                            >
-                              <i className="bi bi-arrow-repeat me-1"></i> Estado
-                            </button>
-                            {t.pacienteId && (
-                              <Link
-                                to={`/consultas/atender/${t.turnoId}`}
-                                className="btn btn-outline-primary"
-                                title="Atender Consulta"
-                              >
-                                <i className="bi bi-clipboard2-pulse me-1"></i> Atender
-                              </Link>
-                            )}
-                            {t.estado !== 'Cancelado' && (
-                              <button
-                                onClick={() => handleCancelarTurno(t)}
-                                className="btn btn-outline-danger"
-                                title="Cancelar Turno"
-                              >
-                                <i className="bi bi-x-circle me-1"></i> Cancelar
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
+                      <TurnoRow
+                        key={t.turnoId}
+                        turno={t}
+                        onOpenEstado={handleOpenCambiarEstado}
+                        onCancelar={handleCancelarTurno}
+                      />
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={6} className="text-center py-5 text-muted">
-                        <i className="bi bi-calendar-x fs-1 d-block mb-2 opacity-50"></i>
-                        No se encontraron turnos con los filtros seleccionados.
+                      <td colSpan={6} className="text-center py-5 text-secondary">
+                        <i className="bi bi-calendar-x fs-1 d-block mb-2 text-muted opacity-50"></i>
+                        <h6 className="fw-semibold mb-1">No se encontraron turnos</h6>
+                        <p className="small text-muted mb-0">Prueba ajustando los filtros de fecha, profesional o estado.</p>
                       </td>
                     </tr>
                   )}
@@ -341,7 +395,7 @@ export const TurnosListPage: React.FC = () => {
 
       {/* Modal Cambiar Estado */}
       {showEstadoModal && turnoParaEstado && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}>
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content">
               <form onSubmit={handleSaveEstadoSubmit}>
@@ -349,17 +403,19 @@ export const TurnosListPage: React.FC = () => {
                   <h5 className="modal-title fw-bold">Modificar Estado de Turno</h5>
                   <button type="button" className="btn-close" onClick={() => setShowEstadoModal(false)}></button>
                 </div>
-                <div className="modal-body">
-                  <div className="mb-3">
-                    <label className="text-muted small d-block">Turno de:</label>
-                    <span className="fw-bold">{turnoParaEstado.pacienteNombre || 'Sin Paciente Asignado'}</span>
-                    <small className="d-block text-muted">
-                      Médico: {turnoParaEstado.medicoNombre} | {new Date(turnoParaEstado.fechaHoraInicio).toLocaleString()}
+                <div className="modal-body p-4">
+                  <div className="p-3 badge-soft-primary rounded-3 mb-3">
+                    <span className="small text-secondary d-block">Turno de Paciente:</span>
+                    <strong className="fs-6 d-block text-primary-emphasis">
+                      {turnoParaEstado.pacienteNombre || 'Sin Paciente Asignado (Libre)'}
+                    </strong>
+                    <small className="text-secondary d-block mt-1">
+                      Dr/a. {turnoParaEstado.medicoNombre} | {new Date(turnoParaEstado.fechaHoraInicio).toLocaleString()}
                     </small>
                   </div>
 
                   <div className="mb-3">
-                    <label className="form-label small fw-semibold">Nuevo Estado *</label>
+                    <label className="form-label small fw-semibold text-secondary">Nuevo Estado *</label>
                     <select
                       className="form-select"
                       value={nuevoEstado}
@@ -375,23 +431,23 @@ export const TurnosListPage: React.FC = () => {
                   </div>
 
                   <div className="mb-3">
-                    <label className="form-label small fw-semibold">Motivo de Consulta / Observaciones</label>
+                    <label className="form-label small fw-semibold text-secondary">Motivo u Observaciones</label>
                     <textarea
                       className="form-control"
                       rows={3}
                       value={motivoConsulta}
                       onChange={(e) => setMotivoConsulta(e.target.value)}
-                      placeholder="Motivo del turno u observaciones del cambio..."
+                      placeholder="Motivo de la consulta o comentarios del cambio de estado..."
                     ></textarea>
                   </div>
                 </div>
                 <div className="modal-footer">
-                  <button type="button" className="btn btn-secondary" onClick={() => setShowEstadoModal(false)}>
+                  <button type="button" className="btn btn-secondary rounded-pill px-3" onClick={() => setShowEstadoModal(false)}>
                     Cancelar
                   </button>
-                  <button type="submit" disabled={submittingEstado} className="btn btn-primary d-flex align-items-center gap-2">
+                  <button type="submit" disabled={submittingEstado} className="btn btn-primary d-inline-flex align-items-center gap-2 rounded-pill px-4">
                     {submittingEstado && <span className="spinner-border spinner-border-sm"></span>}
-                    Guardar Estado
+                    <span>Guardar Estado</span>
                   </button>
                 </div>
               </form>

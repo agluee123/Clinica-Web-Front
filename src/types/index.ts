@@ -101,6 +101,7 @@ export interface TurnoItem {
   medicoId: number;
   medicoNombre?: string;
   especialidadNombre?: string;
+  consultorioNombre?: string;
   tieneConsulta: boolean;
 }
 
@@ -133,6 +134,7 @@ export interface ConsultaMedicaItem {
   turnoId: number;
   pacienteId: number;
   medicoId: number;
+  medicoNombre?: string;
   diagnosticos: DiagnosticoItem[];
   recetas: RecetaItem[];
 }

@@ -7,18 +7,26 @@ interface KpiCardProps {
   icon: string;
   gradientClass: string;
   to?: string;
+  subtitle?: string;
 }
 
-export const KpiCard: React.FC<KpiCardProps> = ({ title, value, icon, gradientClass, to }) => {
+export const KpiCard: React.FC<KpiCardProps> = React.memo(({ title, value, icon, gradientClass, to, subtitle }) => {
   const content = (
-    <div className={`card border-0 shadow-sm h-100 ${gradientClass}`} style={{ borderRadius: '12px' }}>
-      <div className="card-body text-white p-3 p-md-4">
-        <div className="d-flex justify-content-between align-items-center">
-          <div>
-            <h6 className="card-subtitle mb-1 opacity-75 fw-normal text-white">{title}</h6>
-            <h2 className="card-title mb-0 fw-bold">{value}</h2>
-          </div>
-          <i className={`bi ${icon} fs-1 opacity-50`}></i>
+    <div className={`kpi-card text-white p-3 p-md-4 shadow-sm h-100 ${gradientClass}`}>
+      <div className="d-flex justify-content-between align-items-start">
+        <div>
+          <span className="text-white text-opacity-75 small fw-semibold text-uppercase letter-spacing mb-1 d-block">
+            {title}
+          </span>
+          <h2 className="display-6 fw-bold mb-1 text-white">{value}</h2>
+          {subtitle && (
+            <span className="text-white text-opacity-75 small d-flex align-items-center gap-1">
+              <i className="bi bi-clock-history"></i> {subtitle}
+            </span>
+          )}
+        </div>
+        <div className="kpi-icon-glow">
+          <i className={`bi ${icon} fs-4 text-white`}></i>
         </div>
       </div>
     </div>
@@ -33,4 +41,6 @@ export const KpiCard: React.FC<KpiCardProps> = ({ title, value, icon, gradientCl
   }
 
   return content;
-};
+});
+
+KpiCard.displayName = 'KpiCard';

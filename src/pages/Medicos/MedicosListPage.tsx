@@ -1,10 +1,105 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback, memo } from 'react';
 import { medicosService } from '../../api/medicosService';
 import { catalogosService } from '../../api/catalogosService';
 import { MedicoItem, MedicoCrearEditar, GenerarTurnosLote, CatalogoItem } from '../../types';
 import { Paginator } from '../../components/Common/Paginator';
-import { LoadingSpinner } from '../../components/Common/LoadingSpinner';
+import { TableSkeleton } from '../../components/Common/LoadingSpinner';
 import { AlertMessage } from '../../components/Common/AlertMessage';
+
+// Vercel Rule 5.6: Memoized Row Component
+const MedicoRow: React.FC<{
+  medico: MedicoItem;
+  onEdit: (m: MedicoItem) => void;
+  onGenerarTurnos: (m: MedicoItem) => void;
+  onDelete: (m: MedicoItem) => void;
+}> = memo(({ medico, onEdit, onGenerarTurnos, onDelete }) => {
+  const getInitials = (nombre?: string, apellido?: string) => {
+    const n = nombre?.[0] ?? '';
+    const a = apellido?.[0] ?? '';
+    return (n + a).toUpperCase() || 'MD';
+  };
+
+  return (
+    <tr>
+      <td>
+        <div className="d-flex align-items-center gap-3">
+          <div className="avatar-initials flex-shrink-0" style={{ background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)' }}>
+            {getInitials(medico.nombre, medico.apellido)}
+          </div>
+          <div>
+            <span className="fw-semibold text-primary-emphasis d-block">
+              Dr/a. {medico.apellido} {medico.nombre}
+            </span>
+            <small className="text-secondary" style={{ fontSize: '0.78rem' }}>
+              ID: #{medico.medicoId}
+            </small>
+          </div>
+        </div>
+      </td>
+      <td>
+        <span className="badge badge-soft-success px-2 py-1 rounded-pill small">
+          <i className="bi bi-award me-1"></i>
+          {medico.matricula}
+        </span>
+      </td>
+      <td>
+        <span className="badge badge-soft-primary px-2 py-1 rounded-pill small">
+          {medico.especialidadNombre || 'Medicina General'}
+        </span>
+      </td>
+      <td>
+        <div className="small">
+          {medico.telefono && (
+            <div className="d-flex align-items-center gap-1 text-secondary">
+              <i className="bi bi-telephone text-muted"></i>
+              <span>{medico.telefono}</span>
+            </div>
+          )}
+          {medico.email && (
+            <div className="d-flex align-items-center gap-1 text-secondary">
+              <i className="bi bi-envelope text-muted"></i>
+              <span>{medico.email}</span>
+            </div>
+          )}
+          {!medico.telefono && !medico.email && (
+            <span className="text-muted small">Sin contacto</span>
+          )}
+        </div>
+      </td>
+      <td className="text-end">
+        <div className="btn-group btn-group-sm shadow-xs">
+          <button
+            type="button"
+            onClick={() => onGenerarTurnos(medico)}
+            className="btn btn-outline-primary"
+            title="Generar Lote de Turnos"
+          >
+            <i className="bi bi-calendar-plus me-1"></i>
+            <span className="d-none d-lg-inline">Turnos</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onEdit(medico)}
+            className="btn btn-outline-secondary"
+            title="Editar Médico"
+          >
+            <i className="bi bi-pencil"></i>
+          </button>
+          <button
+            type="button"
+            onClick={() => onDelete(medico)}
+            className="btn btn-outline-danger"
+            title="Eliminar Médico"
+          >
+            <i className="bi bi-trash"></i>
+          </button>
+        </div>
+      </td>
+    </tr>
+  );
+});
+
+MedicoRow.displayName = 'MedicoRow';
 
 export const MedicosListPage: React.FC = () => {
   const [medicos, setMedicos] = useState<MedicoItem[]>([]);
@@ -50,7 +145,7 @@ export const MedicosListPage: React.FC = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [medicoToDelete, setMedicoToDelete] = useState<MedicoItem | null>(null);
 
-  const fetchMedicos = async (page = currentPage, search = searchTerm, esp = selectedEsp) => {
+  const fetchMedicos = useCallback(async (page = 1, search = '', esp = selectedEsp) => {
     try {
       setLoading(true);
       const res = await medicosService.getAll(search, esp, page, pageSize);
@@ -58,21 +153,37 @@ export const MedicosListPage: React.FC = () => {
       setCurrentPage(res.pageNumber);
       setTotalPages(res.totalPages);
       setTotalCount(res.totalCount);
-    } catch {
-      setAlert({ type: 'danger', text: 'Error al cargar el listado de médicos.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Error al cargar el listado de médicos.';
+      setAlert({ type: 'danger', text: msg });
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedEsp]);
 
+  // Vercel Rule 1.5: Parallel initial loading with Promise.all
   useEffect(() => {
-    fetchMedicos(1, '', undefined);
-    catalogosService.getEspecialidades().then(setEspecialidades).catch(() => {});
+    Promise.all([
+      medicosService.getAll('', undefined, 1, pageSize),
+      catalogosService.getEspecialidades().catch(() => []),
+    ])
+      .then(([medRes, espRes]) => {
+        setMedicos(medRes.items);
+        setCurrentPage(medRes.pageNumber);
+        setTotalPages(medRes.totalPages);
+        setTotalCount(medRes.totalCount);
+        setEspecialidades(espRes);
+      })
+      .catch(() => {
+        setAlert({ type: 'danger', text: 'Error al cargar los datos iniciales de médicos.' });
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    setCurrentPage(1);
     fetchMedicos(1, searchTerm, selectedEsp);
   };
 
@@ -85,12 +196,12 @@ export const MedicosListPage: React.FC = () => {
       matricula: '',
       telefono: '',
       email: '',
-      especialidadId: especialidades.length > 0 ? especialidades[0].id : 0,
+      especialidadId: especialidades.length > 0 ? especialidades[0].id : 1,
     });
     setShowModal(true);
   };
 
-  const handleOpenEdit = (m: MedicoItem) => {
+  const handleOpenEdit = useCallback((m: MedicoItem) => {
     setModalMode('edit');
     setSelectedId(m.medicoId);
     setFormData({
@@ -102,7 +213,25 @@ export const MedicosListPage: React.FC = () => {
       especialidadId: m.especialidadId,
     });
     setShowModal(true);
-  };
+  }, []);
+
+  const handleOpenGenerarTurnos = useCallback((m: MedicoItem) => {
+    setSelectedMedicoParaTurnos(m);
+    setTurnosData({
+      medicoId: m.medicoId,
+      fechaDesde: new Date().toISOString().split('T')[0],
+      fechaHasta: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+      horaInicio: '08:00',
+      horaFin: '14:00',
+      duracionMinutos: 30,
+    });
+    setShowTurnosModal(true);
+  }, []);
+
+  const handleOpenDelete = useCallback((m: MedicoItem) => {
+    setMedicoToDelete(m);
+    setShowDeleteModal(true);
+  }, []);
 
   const handleSaveSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,19 +262,6 @@ export const MedicosListPage: React.FC = () => {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleOpenGenerarTurnos = (m: MedicoItem) => {
-    setSelectedMedicoParaTurnos(m);
-    setTurnosData({
-      medicoId: m.medicoId,
-      fechaDesde: new Date().toISOString().split('T')[0],
-      fechaHasta: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
-      horaInicio: '08:00',
-      horaFin: '14:00',
-      duracionMinutos: 30,
-    });
-    setShowTurnosModal(true);
   };
 
   const handleGenerarTurnosSubmit = async (e: React.FormEvent) => {
@@ -189,75 +305,78 @@ export const MedicosListPage: React.FC = () => {
   };
 
   return (
-    <div>
+    <div className="py-3">
+      {/* Header */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
-          <h2 className="fw-bold mb-1">Médicos</h2>
-          <p className="text-muted small mb-0">Gestión de profesionales de la salud y agendas de atención</p>
+          <h2 className="fw-bold mb-1 tracking-tight">Cuerpo Médico</h2>
+          <p className="text-secondary small mb-0">Directorio de profesionales de la salud, matrículas y turnos</p>
         </div>
-        <button onClick={handleOpenCreate} className="btn btn-primary d-flex align-items-center gap-2 shadow-sm">
-          <i className="bi bi-person-badge-fill"></i> Nuevo Médico
+        <button
+          onClick={handleOpenCreate}
+          className="btn btn-primary d-inline-flex align-items-center gap-2 rounded-pill px-4 shadow-sm"
+        >
+          <i className="bi bi-person-plus-fill"></i>
+          <span>Nuevo Médico</span>
         </button>
       </div>
 
-      {alert && (
-        <AlertMessage type={alert.type} message={alert.text} onClose={() => setAlert(null)} />
-      )}
+      {alert && <AlertMessage type={alert.type} message={alert.text} onClose={() => setAlert(null)} />}
 
-      {/* Filtros y Buscador */}
-      <div className="card shadow-sm mb-4">
-        <div className="card-body">
-          <form onSubmit={handleSearch} className="row g-2 align-items-center">
-            <div className="col-12 col-md-5">
-              <div className="input-group">
-                <span className="input-group-text bg-transparent border-end-0">
-                  <i className="bi bi-search text-muted"></i>
-                </span>
-                <input
-                  type="text"
-                  className="form-control border-start-0 ps-0"
-                  placeholder="Buscar por Nombre, Apellido o Matrícula..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
+      {/* Filter Card */}
+      <div className="card shadow-xs border mb-4 p-3">
+        <form onSubmit={handleSearch} className="row g-2 align-items-end">
+          <div className="col-12 col-md-6">
+            <label className="form-label small fw-semibold text-secondary">Búsqueda rápida</label>
+            <div className="input-group">
+              <span className="input-group-text bg-transparent border-end-0 text-muted">
+                <i className="bi bi-search"></i>
+              </span>
+              <input
+                type="text"
+                className="form-control border-start-0 ps-0"
+                placeholder="Buscar por apellido, nombre o matrícula..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
-            <div className="col-12 col-md-4">
-              <select
-                className="form-select"
-                value={selectedEsp || ''}
-                onChange={(e) => setSelectedEsp(e.target.value ? parseInt(e.target.value) : undefined)}
-              >
-                <option value="">Todas las especialidades</option>
-                {especialidades.map((esp) => (
-                  <option key={esp.id} value={esp.id}>
-                    {esp.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="col-auto">
-              <button type="submit" className="btn btn-outline-primary">
-                Filtrar
-              </button>
-            </div>
-          </form>
-        </div>
+          </div>
+          <div className="col-12 col-md-4">
+            <label className="form-label small fw-semibold text-secondary">Especialidad</label>
+            <select
+              className="form-select"
+              value={selectedEsp || ''}
+              onChange={(e) => setSelectedEsp(e.target.value ? parseInt(e.target.value) : undefined)}
+            >
+              <option value="">Todas las especialidades</option>
+              {especialidades.map((esp) => (
+                <option key={esp.id} value={esp.id}>
+                  {esp.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="col-12 col-md-2">
+            <button type="submit" className="btn btn-primary w-100 rounded-pill shadow-xs">
+              Filtrar
+            </button>
+          </div>
+        </form>
       </div>
 
-      {/* Tabla Médicos */}
-      <div className="card shadow-sm">
+      {/* Main Table Card */}
+      <div className="card shadow-sm border overflow-hidden">
         {loading ? (
-          <LoadingSpinner message="Cargando médicos..." />
+          <TableSkeleton rows={6} />
         ) : (
           <>
             <div className="table-responsive">
-              <table className="table table-hover align-middle mb-0">
-                <thead className="table-light">
+              <table className="table align-middle">
+                <thead>
                   <tr>
-                    <th>Médico</th>
-                    <th>Especialidad</th>
+                    <th>Profesional</th>
                     <th>Matrícula</th>
+                    <th>Especialidad</th>
                     <th>Contacto</th>
                     <th className="text-end">Acciones</th>
                   </tr>
@@ -265,70 +384,23 @@ export const MedicosListPage: React.FC = () => {
                 <tbody>
                   {medicos.length > 0 ? (
                     medicos.map((m) => (
-                      <tr key={m.medicoId}>
-                        <td>
-                          <div className="d-flex align-items-center">
-                            <div
-                              className="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center me-3 fw-bold"
-                              style={{ width: '40px', height: '40px' }}
-                            >
-                              {m.nombre.charAt(0)}{m.apellido.charAt(0)}
-                            </div>
-                            <div>
-                              <span className="fw-semibold d-block">{m.nombreCompleto}</span>
-                            </div>
-                          </div>
-                        </td>
-                        <td>
-                          <span className="badge bg-primary-subtle text-primary border border-primary-subtle">
-                            {m.especialidadNombre || 'Sin asignar'}
-                          </span>
-                        </td>
-                        <td>
-                          <span className="font-monospace fw-medium">{m.matricula}</span>
-                        </td>
-                        <td>
-                          <div>
-                            {m.telefono && <div><i className="bi bi-telephone text-muted me-1"></i>{m.telefono}</div>}
-                            {m.email && <div><i className="bi bi-envelope text-muted me-1"></i>{m.email}</div>}
-                            {!m.telefono && !m.email && <span className="text-muted small">-</span>}
-                          </div>
-                        </td>
-                        <td className="text-end">
-                          <div className="btn-group btn-group-sm">
-                            <button
-                              onClick={() => handleOpenGenerarTurnos(m)}
-                              className="btn btn-outline-success"
-                              title="Generar Turnos en Lote"
-                            >
-                              <i className="bi bi-calendar-plus me-1"></i> Turnos
-                            </button>
-                            <button
-                              onClick={() => handleOpenEdit(m)}
-                              className="btn btn-outline-primary"
-                              title="Editar"
-                            >
-                              <i className="bi bi-pencil"></i>
-                            </button>
-                            <button
-                              onClick={() => {
-                                setMedicoToDelete(m);
-                                setShowDeleteModal(true);
-                              }}
-                              className="btn btn-outline-danger"
-                              title="Eliminar"
-                            >
-                              <i className="bi bi-trash"></i>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
+                      <MedicoRow
+                        key={m.medicoId}
+                        medico={m}
+                        onEdit={handleOpenEdit}
+                        onGenerarTurnos={handleOpenGenerarTurnos}
+                        onDelete={handleOpenDelete}
+                      />
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={5} className="text-center py-5 text-muted">
-                        <i className="bi bi-person-badge fs-1 d-block mb-2 opacity-50"></i>
-                        No se encontraron profesionales de la salud.
+                      <td colSpan={5} className="text-center py-5 text-secondary">
+                        <i className="bi bi-person-badge fs-1 d-block mb-2 text-muted opacity-50"></i>
+                        <h6 className="fw-semibold mb-1">No se encontraron médicos</h6>
+                        <p className="small text-muted mb-3">Intenta cambiar los filtros de búsqueda o registra un nuevo profesional.</p>
+                        <button onClick={handleOpenCreate} className="btn btn-sm btn-primary rounded-pill px-3">
+                          <i className="bi bi-person-plus me-1"></i> Registrar Médico
+                        </button>
                       </td>
                     </tr>
                   )}
@@ -351,57 +423,59 @@ export const MedicosListPage: React.FC = () => {
 
       {/* Modal Crear / Editar Médico */}
       {showModal && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}>
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content">
               <form onSubmit={handleSaveSubmit}>
                 <div className="modal-header">
                   <h5 className="modal-title fw-bold">
-                    {modalMode === 'create' ? 'Registrar Médico' : 'Editar Médico'}
+                    {modalMode === 'create' ? 'Registrar Nuevo Profesional' : 'Modificar Datos de Médico'}
                   </h5>
                   <button type="button" className="btn-close" onClick={() => setShowModal(false)}></button>
                 </div>
-                <div className="modal-body">
+                <div className="modal-body p-4">
                   <div className="row g-3">
                     <div className="col-12 col-md-6">
-                      <label className="form-label small fw-semibold">Nombre *</label>
+                      <label className="form-label small fw-semibold text-secondary">Nombre *</label>
                       <input
                         type="text"
                         className="form-control"
                         required
                         value={formData.nombre}
                         onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+                        placeholder="Ej. Martín"
                       />
                     </div>
                     <div className="col-12 col-md-6">
-                      <label className="form-label small fw-semibold">Apellido *</label>
+                      <label className="form-label small fw-semibold text-secondary">Apellido *</label>
                       <input
                         type="text"
                         className="form-control"
                         required
                         value={formData.apellido}
                         onChange={(e) => setFormData({ ...formData, apellido: e.target.value })}
+                        placeholder="Ej. Álvarez"
                       />
                     </div>
                     <div className="col-12 col-md-6">
-                      <label className="form-label small fw-semibold">Matrícula *</label>
+                      <label className="form-label small fw-semibold text-secondary">Matrícula Profesional *</label>
                       <input
                         type="text"
                         className="form-control"
                         required
                         value={formData.matricula}
                         onChange={(e) => setFormData({ ...formData, matricula: e.target.value })}
+                        placeholder="Ej. MN 123456"
                       />
                     </div>
                     <div className="col-12 col-md-6">
-                      <label className="form-label small fw-semibold">Especialidad *</label>
+                      <label className="form-label small fw-semibold text-secondary">Especialidad *</label>
                       <select
                         className="form-select"
                         required
                         value={formData.especialidadId}
                         onChange={(e) => setFormData({ ...formData, especialidadId: parseInt(e.target.value) })}
                       >
-                        <option value="">Seleccione especialidad...</option>
                         {especialidades.map((esp) => (
                           <option key={esp.id} value={esp.id}>
                             {esp.nombre}
@@ -410,32 +484,34 @@ export const MedicosListPage: React.FC = () => {
                       </select>
                     </div>
                     <div className="col-12 col-md-6">
-                      <label className="form-label small fw-semibold">Teléfono</label>
+                      <label className="form-label small fw-semibold text-secondary">Teléfono</label>
                       <input
                         type="tel"
                         className="form-control"
-                        value={formData.telefono || ''}
+                        value={formData.telefono}
                         onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
+                        placeholder="Ej. 11 2233-4455"
                       />
                     </div>
                     <div className="col-12 col-md-6">
-                      <label className="form-label small fw-semibold">Correo Electrónico</label>
+                      <label className="form-label small fw-semibold text-secondary">Correo Electrónico</label>
                       <input
                         type="email"
                         className="form-control"
-                        value={formData.email || ''}
+                        value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                        placeholder="medico@clinica.com"
                       />
                     </div>
                   </div>
                 </div>
                 <div className="modal-footer">
-                  <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>
+                  <button type="button" className="btn btn-secondary rounded-pill px-3" onClick={() => setShowModal(false)}>
                     Cancelar
                   </button>
-                  <button type="submit" disabled={submitting} className="btn btn-primary d-flex align-items-center gap-2">
+                  <button type="submit" disabled={submitting} className="btn btn-primary d-inline-flex align-items-center gap-2 rounded-pill px-4">
                     {submitting && <span className="spinner-border spinner-border-sm"></span>}
-                    {modalMode === 'create' ? 'Guardar' : 'Actualizar'}
+                    <span>{modalMode === 'create' ? 'Registrar Médico' : 'Guardar Cambios'}</span>
                   </button>
                 </div>
               </form>
@@ -444,26 +520,30 @@ export const MedicosListPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal Generar Turnos en Lote */}
+      {/* Modal Generar Lote de Turnos */}
       {showTurnosModal && selectedMedicoParaTurnos && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}>
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content">
               <form onSubmit={handleGenerarTurnosSubmit}>
                 <div className="modal-header">
-                  <h5 className="modal-title fw-bold">
-                    <i className="bi bi-calendar-range text-success me-2"></i> Generar Agenda de Turnos
-                  </h5>
+                  <h5 className="modal-title fw-bold">Generación Masiva de Turnos</h5>
                   <button type="button" className="btn-close" onClick={() => setShowTurnosModal(false)}></button>
                 </div>
-                <div className="modal-body">
-                  <p className="text-muted small">
-                    Genera bloques de turnos disponibles para el Dr/a.{' '}
-                    <strong>{selectedMedicoParaTurnos.nombreCompleto}</strong>.
-                  </p>
+                <div className="modal-body p-4">
+                  <div className="p-3 badge-soft-success rounded-3 mb-3">
+                    <span className="small text-secondary d-block">Médico seleccionado:</span>
+                    <strong className="fs-6 d-block text-primary-emphasis">
+                      Dr/a. {selectedMedicoParaTurnos.apellido} {selectedMedicoParaTurnos.nombre}
+                    </strong>
+                    <small className="text-secondary">
+                      {selectedMedicoParaTurnos.especialidadNombre} - Mat: {selectedMedicoParaTurnos.matricula}
+                    </small>
+                  </div>
+
                   <div className="row g-3">
                     <div className="col-6">
-                      <label className="form-label small fw-semibold">Fecha Desde *</label>
+                      <label className="form-label small fw-semibold text-secondary">Fecha Inicio *</label>
                       <input
                         type="date"
                         className="form-control"
@@ -473,7 +553,7 @@ export const MedicosListPage: React.FC = () => {
                       />
                     </div>
                     <div className="col-6">
-                      <label className="form-label small fw-semibold">Fecha Hasta *</label>
+                      <label className="form-label small fw-semibold text-secondary">Fecha Fin *</label>
                       <input
                         type="date"
                         className="form-control"
@@ -483,7 +563,7 @@ export const MedicosListPage: React.FC = () => {
                       />
                     </div>
                     <div className="col-6">
-                      <label className="form-label small fw-semibold">Hora Inicio *</label>
+                      <label className="form-label small fw-semibold text-secondary">Hora Desde *</label>
                       <input
                         type="time"
                         className="form-control"
@@ -493,7 +573,7 @@ export const MedicosListPage: React.FC = () => {
                       />
                     </div>
                     <div className="col-6">
-                      <label className="form-label small fw-semibold">Hora Fin *</label>
+                      <label className="form-label small fw-semibold text-secondary">Hora Hasta *</label>
                       <input
                         type="time"
                         className="form-control"
@@ -503,7 +583,7 @@ export const MedicosListPage: React.FC = () => {
                       />
                     </div>
                     <div className="col-12">
-                      <label className="form-label small fw-semibold">Duración de cada turno (minutos)</label>
+                      <label className="form-label small fw-semibold text-secondary">Duración de Turno (Minutos) *</label>
                       <select
                         className="form-select"
                         value={turnosData.duracionMinutos}
@@ -511,7 +591,7 @@ export const MedicosListPage: React.FC = () => {
                       >
                         <option value={15}>15 minutos</option>
                         <option value={20}>20 minutos</option>
-                        <option value={30}>30 minutos</option>
+                        <option value={30}>30 minutos (Recomendado)</option>
                         <option value={45}>45 minutos</option>
                         <option value={60}>60 minutos (1 hora)</option>
                       </select>
@@ -519,12 +599,12 @@ export const MedicosListPage: React.FC = () => {
                   </div>
                 </div>
                 <div className="modal-footer">
-                  <button type="button" className="btn btn-secondary" onClick={() => setShowTurnosModal(false)}>
+                  <button type="button" className="btn btn-secondary rounded-pill px-3" onClick={() => setShowTurnosModal(false)}>
                     Cancelar
                   </button>
-                  <button type="submit" disabled={generatingTurnos} className="btn btn-success d-flex align-items-center gap-2">
+                  <button type="submit" disabled={generatingTurnos} className="btn btn-primary d-inline-flex align-items-center gap-2 rounded-pill px-4">
                     {generatingTurnos && <span className="spinner-border spinner-border-sm"></span>}
-                    Generar Turnos
+                    <span>Generar Turnos</span>
                   </button>
                 </div>
               </form>
@@ -533,25 +613,35 @@ export const MedicosListPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal Confirmación Borrado */}
+      {/* Modal Confirmar Eliminación */}
       {showDeleteModal && medicoToDelete && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}>
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content">
               <div className="modal-header border-0 pb-0">
-                <h5 className="modal-title fw-bold text-danger">
-                  <i className="bi bi-exclamation-triangle-fill me-2"></i> Confirmar Eliminación
+                <h5 className="modal-title fw-bold text-danger d-flex align-items-center gap-2">
+                  <i className="bi bi-exclamation-triangle-fill"></i> Confirmar Eliminación
                 </h5>
                 <button type="button" className="btn-close" onClick={() => setShowDeleteModal(false)}></button>
               </div>
-              <div className="modal-body py-4">
-                ¿Está seguro que desea eliminar al Dr/a. <strong>{medicoToDelete.nombreCompleto}</strong>?
+              <div className="modal-body p-4">
+                <p className="mb-2">
+                  ¿Estás seguro de que deseas eliminar al médico{' '}
+                  <strong className="text-primary-emphasis">
+                    Dr/a. {medicoToDelete.apellido} {medicoToDelete.nombre}
+                  </strong>{' '}
+                  (Matrícula: {medicoToDelete.matricula})?
+                </p>
+                <div className="p-3 badge-soft-warning rounded-3 small">
+                  <i className="bi bi-info-circle me-1"></i>
+                  Solo es posible eliminar médicos sin turnos asignados ni consultas médicas asociadas.
+                </div>
               </div>
               <div className="modal-footer border-0 pt-0">
-                <button type="button" className="btn btn-secondary" onClick={() => setShowDeleteModal(false)}>
+                <button type="button" className="btn btn-secondary rounded-pill px-3" onClick={() => setShowDeleteModal(false)}>
                   Cancelar
                 </button>
-                <button type="button" className="btn btn-danger" onClick={handleConfirmDelete}>
+                <button type="button" onClick={handleConfirmDelete} className="btn btn-danger rounded-pill px-4 shadow-sm">
                   Eliminar Médico
                 </button>
               </div>

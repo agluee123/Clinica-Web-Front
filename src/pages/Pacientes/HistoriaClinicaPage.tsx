@@ -1,9 +1,133 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, memo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { pacientesService } from '../../api/pacientesService';
 import { PacienteItem, ConsultaMedicaItem } from '../../types';
-import { LoadingSpinner } from '../../components/Common/LoadingSpinner';
+import { PageSkeleton } from '../../components/Common/LoadingSpinner';
 import { AlertMessage } from '../../components/Common/AlertMessage';
+
+interface ConsultaCardProps {
+  consulta: ConsultaMedicaItem;
+  orderNumber: number;
+}
+
+const ConsultaCard = memo(({ consulta, orderNumber }: ConsultaCardProps) => {
+  const d = new Date(consulta.fechaHora);
+  const formattedDate = d.toLocaleDateString('es-AR', {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const formattedTime = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+
+  return (
+    <div className="card shadow-sm border-0 mb-3 overflow-hidden">
+      <div className="card-header bg-transparent py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div className="d-flex align-items-center gap-2">
+          <span className="badge badge-soft-indigo px-3 py-2 font-monospace">
+            <i className="bi bi-calendar-event me-1"></i> {formattedDate} &bull; {formattedTime}
+          </span>
+          {consulta.medicoNombre && (
+            <span className="badge badge-soft-emerald px-2 py-1">
+              <i className="bi bi-person-badge me-1"></i> Dr(a). {consulta.medicoNombre}
+            </span>
+          )}
+        </div>
+        <span className="text-muted small fw-semibold">Consulta #{orderNumber}</span>
+      </div>
+
+      <div className="card-body p-4">
+        {/* Motivo */}
+        <div className="mb-3">
+          <span className="text-muted small text-uppercase fw-semibold d-block mb-1">Motivo de Consulta</span>
+          <p className="fw-medium text-body mb-0">{consulta.motivoConsulta}</p>
+        </div>
+
+        {/* Síntomas y examen */}
+        {consulta.sintomas && (
+          <div className="mb-3">
+            <span className="text-muted small text-uppercase fw-semibold d-block mb-1">Síntomas / Examen Físico</span>
+            <p className="text-secondary mb-0" style={{ whiteSpace: 'pre-wrap' }}>{consulta.sintomas}</p>
+          </div>
+        )}
+
+        {/* Diagnóstico General */}
+        {consulta.diagnosticoGeneral && (
+          <div className="mb-3">
+            <span className="text-muted small text-uppercase fw-semibold d-block mb-1">Diagnóstico General</span>
+            <div className="p-2 rounded bg-light border-start border-3 border-primary">
+              <p className="fw-semibold text-primary mb-0">{consulta.diagnosticoGeneral}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Diagnósticos Codificados (CIE-10) */}
+        {consulta.diagnosticos && consulta.diagnosticos.length > 0 && (
+          <div className="mb-3">
+            <span className="text-muted small text-uppercase fw-semibold d-block mb-2">Diagnósticos Codificados (CIE-10)</span>
+            <div className="d-flex flex-wrap gap-2">
+              {consulta.diagnosticos.map((diag) => (
+                <span key={diag.diagnosticoId} className="badge badge-soft-amber px-2 py-1 border">
+                  {diag.codigo && <strong className="font-monospace me-1">[{diag.codigo}]</strong>}
+                  {diag.descripcion}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Indicaciones y Tratamiento */}
+        {consulta.tratamiento && (
+          <div className="mb-3">
+            <span className="text-muted small text-uppercase fw-semibold d-block mb-1">Plan de Tratamiento / Indicaciones</span>
+            <p className="text-secondary mb-0" style={{ whiteSpace: 'pre-wrap' }}>{consulta.tratamiento}</p>
+          </div>
+        )}
+
+        {/* Recetas y Medicamentos */}
+        {consulta.recetas && consulta.recetas.length > 0 && (
+          <div className="mt-4 p-3 rounded-3" style={{ background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.04), rgba(6, 182, 212, 0.04))', border: '1px solid rgba(79, 70, 229, 0.12)' }}>
+            <div className="d-flex align-items-center gap-2 mb-2">
+              <i className="bi bi-prescription2 text-primary fs-5"></i>
+              <h6 className="fw-bold text-primary mb-0">Prescripción Médica</h6>
+            </div>
+            <div className="table-responsive">
+              <table className="table table-sm table-borderless align-middle mb-0">
+                <thead>
+                  <tr className="text-muted small border-bottom">
+                    <th>Medicamento</th>
+                    <th>Dosis</th>
+                    <th>Frecuencia</th>
+                    <th>Duración</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {consulta.recetas.map((r) => (
+                    <tr key={r.recetaId}>
+                      <td className="fw-semibold text-body">{r.medicamento}</td>
+                      <td>{r.dosis || '-'}</td>
+                      <td>{r.frecuencia || '-'}</td>
+                      <td>{r.duracion || '-'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {consulta.observaciones && (
+          <div className="mt-3">
+            <span className="text-muted small text-uppercase fw-semibold d-block mb-1">Observaciones Confidenciales</span>
+            <small className="text-muted italic">{consulta.observaciones}</small>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+});
+
+ConsultaCard.displayName = 'ConsultaCard';
 
 export const HistoriaClinicaPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -14,190 +138,168 @@ export const HistoriaClinicaPage: React.FC = () => {
 
   useEffect(() => {
     if (!id) return;
+    let active = true;
+
     const fetchHC = async () => {
       try {
         setLoading(true);
         const data = await pacientesService.getHistoriaClinica(parseInt(id));
-        setPaciente(data.paciente);
-        setConsultas(data.consultas || []);
+        if (active) {
+          setPaciente(data.paciente);
+          setConsultas(data.consultas || []);
+        }
       } catch {
-        setError('No se pudo cargar la historia clínica del paciente.');
+        if (active) setError('No se pudo cargar la historia clínica del paciente.');
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
+
     fetchHC();
+    return () => {
+      active = false;
+    };
   }, [id]);
 
-  if (loading) return <LoadingSpinner message="Cargando historia clínica..." />;
+  // Early return with PageSkeleton (Rule 7.9)
+  if (loading) {
+    return <PageSkeleton />;
+  }
+
   if (error || !paciente) {
     return (
-      <div>
+      <div className="py-4">
         <AlertMessage type="danger" message={error || 'Paciente no encontrado.'} />
         <Link to="/pacientes" className="btn btn-outline-primary btn-sm">
-          &larr; Volver a Pacientes
+          <i className="bi bi-arrow-left me-1"></i> Volver al Padrón de Pacientes
         </Link>
       </div>
     );
   }
 
+  const initials = paciente.nombreCompleto
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase();
+
   return (
-    <div>
-      <div className="d-flex justify-content-between align-items-center mb-4">
+    <div className="pb-4">
+      {/* Navegación y Acciones */}
+      <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
           <nav aria-label="breadcrumb">
             <ol className="breadcrumb mb-1 small">
               <li className="breadcrumb-item">
-                <Link to="/pacientes">Pacientes</Link>
+                <Link to="/pacientes" className="text-decoration-none">Pacientes</Link>
               </li>
               <li className="breadcrumb-item active" aria-current="page">
                 Historia Clínica
               </li>
             </ol>
           </nav>
-          <h2 className="fw-bold mb-0">Historia Clínica</h2>
+          <h2 className="fw-bold mb-1" style={{ letterSpacing: '-0.02em' }}>
+            Expediente Clínico Digital
+          </h2>
+          <p className="text-muted small mb-0">Evolución médica completa, diagnósticos y recetas prescriptas</p>
         </div>
-        <Link to="/pacientes" className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1">
-          <i className="bi bi-arrow-left"></i> Volver
-        </Link>
+        <div className="d-flex align-items-center gap-2">
+          <button
+            onClick={() => window.print()}
+            className="btn btn-outline-secondary d-flex align-items-center gap-2 shadow-sm"
+          >
+            <i className="bi bi-printer"></i> Imprimir Historial
+          </button>
+          <Link to="/pacientes" className="btn btn-outline-primary d-flex align-items-center gap-2 shadow-sm">
+            <i className="bi bi-arrow-left"></i> Volver
+          </Link>
+        </div>
       </div>
 
-      {/* Tarjeta de Datos del Paciente */}
-      <div className="card shadow-sm mb-4">
-        <div className="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
-          <span className="fw-bold">
-            <i className="bi bi-person-vcard text-primary me-2"></i> Datos del Paciente
-          </span>
-          <span className="badge bg-primary fs-6 font-monospace">
-            HC: {paciente.numeroHistoriaClinica || `#${paciente.pacienteId}`}
-          </span>
-        </div>
-        <div className="card-body">
-          <div className="row g-3">
-            <div className="col-12 col-md-4">
-              <label className="text-muted small d-block">Nombre Completo</label>
-              <span className="fw-semibold fs-5">{paciente.nombreCompleto}</span>
+      {/* Tarjeta Resumen del Paciente */}
+      <div className="card shadow-sm border-0 mb-4 overflow-hidden">
+        <div className="card-body p-4">
+          <div className="row g-4 align-items-center">
+            <div className="col-auto">
+              <div
+                className="rounded-circle d-flex align-items-center justify-content-center text-primary fw-bold"
+                style={{
+                  width: 64,
+                  height: 64,
+                  background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.15), rgba(6, 182, 212, 0.15))',
+                  fontSize: '1.4rem',
+                }}
+              >
+                {initials}
+              </div>
             </div>
-            <div className="col-12 col-md-4">
-              <label className="text-muted small d-block">Documento</label>
-              <span className="fw-semibold">{paciente.tipoDocumento} {paciente.numeroDocumento}</span>
-            </div>
-            <div className="col-12 col-md-4">
-              <label className="text-muted small d-block">Fecha de Nacimiento</label>
-              <span>
-                {paciente.fechaNacimiento ? new Date(paciente.fechaNacimiento).toLocaleDateString() : '-'}
-                {paciente.edad !== undefined && ` (${paciente.edad} años)`}
-              </span>
-            </div>
-
-            <div className="col-12 col-md-4">
-              <label className="text-muted small d-block">Teléfono</label>
-              <span>{paciente.telefono || '-'}</span>
-            </div>
-            <div className="col-12 col-md-4">
-              <label className="text-muted small d-block">Email</label>
-              <span>{paciente.email || '-'}</span>
-            </div>
-            <div className="col-12 col-md-4">
-              <label className="text-muted small d-block">Obra Social</label>
-              <span className="badge bg-info-subtle text-info border border-info-subtle">
-                {paciente.obraSocialNombre || 'Particular'}
-              </span>
+            <div className="col">
+              <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <h3 className="fw-bold text-body mb-0">{paciente.nombreCompleto}</h3>
+                <span className="badge badge-soft-indigo font-monospace">
+                  HC: {paciente.numeroHistoriaClinica || `#${paciente.pacienteId}`}
+                </span>
+                <span className="badge badge-soft-cyan">
+                  {paciente.obraSocialNombre || 'Particular (Sin obra social)'}
+                </span>
+              </div>
+              <div className="d-flex flex-wrap gap-3 text-muted small mt-2">
+                <span>
+                  <i className="bi bi-card-text me-1"></i>
+                  {paciente.tipoDocumento} <strong>{paciente.numeroDocumento}</strong>
+                </span>
+                {paciente.fechaNacimiento && (
+                  <span>
+                    <i className="bi bi-cake2 me-1"></i>
+                    {new Date(paciente.fechaNacimiento).toLocaleDateString()}
+                    {paciente.edad !== undefined && ` (${paciente.edad} años)`}
+                  </span>
+                )}
+                {paciente.telefono && (
+                  <span>
+                    <i className="bi bi-telephone me-1"></i> {paciente.telefono}
+                  </span>
+                )}
+                {paciente.email && (
+                  <span>
+                    <i className="bi bi-envelope me-1"></i> {paciente.email}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Historial de Consultas Médicas */}
-      <div className="card shadow-sm">
-        <div className="card-header bg-transparent py-3">
-          <h5 className="mb-0 fw-bold">
-            <i className="bi bi-clipboard2-pulse text-danger me-2"></i> Evoluciones y Consultas Médicas
-          </h5>
-        </div>
-        <div className="card-body p-0">
-          {consultas.length > 0 ? (
-            <div className="list-group list-group-flush">
-              {consultas.map((c, index) => (
-                <div key={c.consultaMedicaId} className="list-group-item p-4">
-                  <div className="d-flex justify-content-between align-items-center mb-3">
-                    <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
-                      <i className="bi bi-calendar-event me-1"></i>
-                      {new Date(c.fechaHora).toLocaleDateString()} - {new Date(c.fechaHora).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                    <span className="text-muted small">Consulta #{consultas.length - index}</span>
-                  </div>
-
-                  <div className="mb-3">
-                    <h6 className="fw-bold text-dark mb-1">Motivo de Consulta:</h6>
-                    <p className="mb-0 text-secondary">{c.motivoConsulta}</p>
-                  </div>
-
-                  {c.sintomas && (
-                    <div className="mb-3">
-                      <h6 className="fw-bold text-dark mb-1">Síntomas / Examen Físico:</h6>
-                      <p className="mb-0 text-secondary">{c.sintomas}</p>
-                    </div>
-                  )}
-
-                  {c.diagnosticoGeneral && (
-                    <div className="mb-3">
-                      <h6 className="fw-bold text-dark mb-1">Diagnóstico General:</h6>
-                      <p className="mb-0 text-secondary">{c.diagnosticoGeneral}</p>
-                    </div>
-                  )}
-
-                  {c.tratamiento && (
-                    <div className="mb-3">
-                      <h6 className="fw-bold text-dark mb-1">Indicaciones / Tratamiento:</h6>
-                      <p className="mb-0 text-secondary">{c.tratamiento}</p>
-                    </div>
-                  )}
-
-                  {/* Diagnósticos Codificados */}
-                  {c.diagnosticos && c.diagnosticos.length > 0 && (
-                    <div className="mb-3">
-                      <h6 className="fw-bold text-dark mb-2">Diagnósticos (CIE-10 / Codificados):</h6>
-                      <div className="d-flex flex-wrap gap-2">
-                        {c.diagnosticos.map((d) => (
-                          <span key={d.diagnosticoId} className="badge bg-warning-subtle text-dark border">
-                            {d.codigo && <strong>[{d.codigo}] </strong>}
-                            {d.descripcion}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Recetas */}
-                  {c.recetas && c.recetas.length > 0 && (
-                    <div className="mt-3 bg-light p-3 rounded-3">
-                      <h6 className="fw-bold text-primary mb-2">
-                        <i className="bi bi-prescription2 me-1"></i> Medicamentos Prescriptos:
-                      </h6>
-                      <ul className="mb-0 ps-3">
-                        {c.recetas.map((r) => (
-                          <li key={r.recetaId} className="mb-1">
-                            <strong>{r.medicamento}</strong>
-                            {r.dosis && <span> - Dosis: {r.dosis}</span>}
-                            {r.frecuencia && <span> - Frecuencia: {r.frecuencia}</span>}
-                            {r.duracion && <span> ({r.duracion})</span>}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="p-5 text-center text-muted">
-              <i className="bi bi-folder-x fs-1 d-block mb-2 opacity-50"></i>
-              El paciente no registra consultas médicas previas.
-            </div>
-          )}
+      {/* Evoluciones y Consultas */}
+      <div className="d-flex align-items-center justify-content-between mb-3">
+        <div className="d-flex align-items-center gap-2">
+          <span className="badge badge-soft-rose">
+            <i className="bi bi-clipboard2-pulse me-1"></i> Historial
+          </span>
+          <h5 className="fw-bold mb-0">Evoluciones Médicas ({consultas.length})</h5>
         </div>
       </div>
+
+      {consultas.length > 0 ? (
+        consultas.map((c, index) => (
+          <ConsultaCard
+            key={c.consultaMedicaId}
+            consulta={c}
+            orderNumber={consultas.length - index}
+          />
+        ))
+      ) : (
+        <div className="card shadow-sm border-0 py-5 text-center">
+          <div className="text-muted">
+            <i className="bi bi-folder-x fs-1 d-block mb-2 text-secondary opacity-50"></i>
+            <h5 className="fw-semibold mb-1">Sin evoluciones previas</h5>
+            <p className="small mb-0">El paciente aún no registra consultas médicas completadas en el sistema.</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

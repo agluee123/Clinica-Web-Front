@@ -1,12 +1,87 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback, useTransition, memo } from 'react';
 import { Link } from 'react-router-dom';
 import { calendarioService, CalendarioEventoDto } from '../../api/calendarioService';
 import { turnosService } from '../../api/turnosService';
 import { catalogosService } from '../../api/catalogosService';
 import { pacientesService } from '../../api/pacientesService';
 import { MedicoCatalogo, PacienteItem, EstadoTurno } from '../../types';
-import { LoadingSpinner } from '../../components/Common/LoadingSpinner';
+import { TableSkeleton } from '../../components/Common/LoadingSpinner';
 import { AlertMessage } from '../../components/Common/AlertMessage';
+
+// Vercel Rule 5.6: Memoized Event Card
+const CalendarioEventoCard: React.FC<{
+  evento: CalendarioEventoDto;
+  onClick: (ev: CalendarioEventoDto) => void;
+}> = memo(({ evento, onClick }) => {
+  const isDisponible = evento.extendedProps.estado === 'Disponible';
+
+  const getBorderColor = () => {
+    switch (evento.extendedProps.estado) {
+      case 'Disponible': return '#10b981';
+      case 'Reservado': return '#f59e0b';
+      case 'Confirmado': return '#3b82f6';
+      case 'Atendido': return '#059669';
+      case 'Cancelado': return '#ef4444';
+      default: return '#64748b';
+    }
+  };
+
+  const getBadgeClass = () => {
+    switch (evento.extendedProps.estado) {
+      case 'Disponible': return 'badge-soft-success';
+      case 'Reservado': return 'badge-soft-warning';
+      case 'Confirmado': return 'badge-soft-primary';
+      case 'Atendido': return 'badge-soft-success';
+      case 'Cancelado': return 'badge-soft-danger';
+      default: return 'badge-soft-secondary';
+    }
+  };
+
+  return (
+    <div
+      onClick={() => onClick(evento)}
+      className="card card-interactive h-100 p-3 shadow-xs border"
+      style={{
+        borderLeft: `5px solid ${getBorderColor()} !important`,
+        cursor: 'pointer',
+      }}
+    >
+      <div className="d-flex justify-content-between align-items-center mb-2">
+        <span className={`badge ${getBadgeClass()} px-2 py-1 rounded-pill small`}>
+          <span className="badge-status-dot bg-current"></span>
+          {evento.extendedProps.estado}
+        </span>
+        <span className="fw-bold small text-secondary">
+          <i className="bi bi-clock me-1"></i>
+          {new Date(evento.start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        </span>
+      </div>
+
+      <h6 className="fw-bold mb-1 text-truncate text-primary-emphasis">
+        {isDisponible ? 'Turno Disponible' : evento.extendedProps.paciente}
+      </h6>
+
+      <small className="text-secondary d-block text-truncate">
+        <i className="bi bi-person-badge me-1"></i>
+        {evento.extendedProps.medico}
+      </small>
+
+      {evento.extendedProps.especialidad && (
+        <small className="text-muted d-block text-truncate" style={{ fontSize: '0.75rem' }}>
+          {evento.extendedProps.especialidad}
+        </small>
+      )}
+
+      {evento.extendedProps.motivo && (
+        <small className="text-secondary d-block text-truncate mt-2 fst-italic border-top pt-1" style={{ fontSize: '0.75rem' }}>
+          "{evento.extendedProps.motivo}"
+        </small>
+      )}
+    </div>
+  );
+});
+
+CalendarioEventoCard.displayName = 'CalendarioEventoCard';
 
 export const CalendarioPage: React.FC = () => {
   const [eventos, setEventos] = useState<CalendarioEventoDto[]>([]);
@@ -32,8 +107,9 @@ export const CalendarioPage: React.FC = () => {
   const [nuevoEstado, setNuevoEstado] = useState<EstadoTurno>('Reservado');
   const [submittingEstado, setSubmittingEstado] = useState(false);
 
-  // Calculate start/end of current month or day
-  const getRange = () => {
+  const [, startTransition] = useTransition();
+
+  const getRange = useCallback(() => {
     if (viewMode === 'day') {
       const start = new Date(currentDate);
       start.setHours(0, 0, 0, 0);
@@ -45,20 +121,21 @@ export const CalendarioPage: React.FC = () => {
       const end = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0, 23, 59, 59);
       return { start: start.toISOString(), end: end.toISOString() };
     }
-  };
+  }, [viewMode, currentDate]);
 
-  const fetchEventos = async () => {
+  const fetchEventos = useCallback(async () => {
     try {
       setLoading(true);
       const { start, end } = getRange();
       const res = await calendarioService.getEventos(start, end, selectedMedico);
       setEventos(res);
-    } catch {
-      setAlert({ type: 'danger', text: 'Error al cargar los turnos del calendario.' });
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Error al cargar los turnos del calendario.';
+      setAlert({ type: 'danger', text: msg });
     } finally {
       setLoading(false);
     }
-  };
+  }, [getRange, selectedMedico]);
 
   useEffect(() => {
     catalogosService.getMedicos().then(setMedicos).catch(() => {});
@@ -66,21 +143,21 @@ export const CalendarioPage: React.FC = () => {
 
   useEffect(() => {
     fetchEventos();
-  }, [currentDate, viewMode, selectedMedico]);
+  }, [fetchEventos]);
 
   const handlePrev = () => {
     if (viewMode === 'day') {
-      setCurrentDate(new Date(currentDate.setDate(currentDate.getDate() - 1)));
+      setCurrentDate((prev) => new Date(prev.setDate(prev.getDate() - 1)));
     } else {
-      setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
+      setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
     }
   };
 
   const handleNext = () => {
     if (viewMode === 'day') {
-      setCurrentDate(new Date(currentDate.setDate(currentDate.getDate() + 1)));
+      setCurrentDate((prev) => new Date(prev.setDate(prev.getDate() + 1)));
     } else {
-      setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
+      setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
     }
   };
 
@@ -88,31 +165,34 @@ export const CalendarioPage: React.FC = () => {
     setCurrentDate(new Date());
   };
 
-  // Search pacientes when assigning
-  const searchPacientes = async (term: string) => {
+  const searchPacientes = (term: string) => {
     setPacienteSearch(term);
-    if (term.length >= 2) {
-      try {
-        const res = await pacientesService.getAll(term, 1, 10);
-        setPacientesList(res.items);
-      } catch {}
-    } else {
-      setPacientesList([]);
-    }
+    startTransition(async () => {
+      if (term.length >= 2) {
+        try {
+          const res = await pacientesService.getAll(term, 1, 10);
+          setPacientesList(res.items);
+        } catch {}
+      } else {
+        setPacientesList([]);
+      }
+    });
   };
 
-  const handleEventoClick = (ev: CalendarioEventoDto) => {
+  const handleEventoClick = useCallback((ev: CalendarioEventoDto) => {
     setSelectedEvento(ev);
-    if (ev.extendedProps.estado === 'Disponible') {setSelectedPacienteId(null);
+    const est = String(ev.extendedProps.estado || '').toLowerCase();
+    if (est === 'disponible' || est === 'libre') {
+      setSelectedPacienteId(null);
       setPacienteSearch('');
       setMotivoTurno('');
       setPacientesList([]);
       setShowAsignarModal(true);
     } else {
-      setNuevoEstado(ev.extendedProps.estado as EstadoTurno);
+      setNuevoEstado((ev.extendedProps.estado as EstadoTurno) || 'Reservado');
       setShowEstadoModal(true);
     }
-  };
+  }, []);
 
   const handleAsignarSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -160,142 +240,108 @@ export const CalendarioPage: React.FC = () => {
   };
 
   return (
-    <div>
+    <div className="py-3">
+      {/* Header */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
-          <h2 className="fw-bold mb-1">Calendario de Turnos</h2>
-          <p className="text-muted small mb-0">Agenda visual interactiva de turnos y consultas médicas</p>
+          <h2 className="fw-bold mb-1 tracking-tight">Agenda Calendario</h2>
+          <p className="text-secondary small mb-0">Vista interactiva de turnos médicos por profesional y fecha</p>
         </div>
         <div className="d-flex gap-2">
-          <Link to="/turnos" className="btn btn-outline-secondary d-flex align-items-center gap-2">
-            <i className="bi bi-table"></i> Vista Tabla
+          <Link to="/turnos" className="btn btn-outline-secondary d-inline-flex align-items-center gap-2 rounded-pill px-4 shadow-xs">
+            <i className="bi bi-table"></i>
+            <span>Ver Tabla Detallada</span>
           </Link>
         </div>
       </div>
 
-      {alert && (
-        <AlertMessage type={alert.type} message={alert.text} onClose={() => setAlert(null)} />
-      )}
+      {alert && <AlertMessage type={alert.type} message={alert.text} onClose={() => setAlert(null)} />}
 
-      {/* Controles de Navegación y Filtros */}
-      <div className="card shadow-sm mb-4">
-        <div className="card-body">
-          <div className="row g-3 align-items-center justify-content-between">
-            <div className="col-12 col-md-5 d-flex align-items-center gap-2">
-              <div className="btn-group">
-                <button onClick={handlePrev} className="btn btn-outline-secondary btn-sm" title="Anterior">
-                  <i className="bi bi-chevron-left"></i>
-                </button>
-                <button onClick={handleToday} className="btn btn-outline-secondary btn-sm">
-                  Hoy
-                </button>
-                <button onClick={handleNext} className="btn btn-outline-secondary btn-sm" title="Siguiente">
-                  <i className="bi bi-chevron-right"></i>
-                </button>
-              </div>
-              <h5 className="mb-0 fw-bold ms-2">
-                {currentDate.toLocaleDateString('es-ES', {
-                  month: 'long',
-                  year: 'numeric',
-                  ...(viewMode === 'day' ? { day: 'numeric', weekday: 'short' } : {}),
-                })}
-              </h5>
+      {/* Navigation & Controls Card */}
+      <div className="card shadow-xs border mb-4 p-3">
+        <div className="row g-2 align-items-center justify-content-between">
+          <div className="col-12 col-md-auto d-flex align-items-center gap-2">
+            <div className="btn-group btn-group-sm shadow-xs">
+              <button type="button" onClick={handlePrev} className="btn btn-outline-secondary px-3">
+                <i className="bi bi-chevron-left"></i>
+              </button>
+              <button type="button" onClick={handleToday} className="btn btn-outline-secondary px-3 fw-semibold">
+                Hoy
+              </button>
+              <button type="button" onClick={handleNext} className="btn btn-outline-secondary px-3">
+                <i className="bi bi-chevron-right"></i>
+              </button>
             </div>
 
-            <div className="col-12 col-md-4">
-              <select
-                className="form-select form-select-sm"
-                value={selectedMedico || ''}
-                onChange={(e) => setSelectedMedico(e.target.value ? parseInt(e.target.value) : undefined)}
+            <h5 className="mb-0 fw-bold text-primary-emphasis text-capitalize ms-2">
+              {currentDate.toLocaleDateString([], {
+                month: 'long',
+                year: 'numeric',
+                ...(viewMode === 'day' ? { day: 'numeric', weekday: 'short' } : {}),
+              })}
+            </h5>
+          </div>
+
+          <div className="col-12 col-md-4">
+            <select
+              className="form-select form-select-sm"
+              value={selectedMedico || ''}
+              onChange={(e) => setSelectedMedico(e.target.value ? parseInt(e.target.value) : undefined)}
+            >
+              <option value="">Todos los médicos</option>
+              {medicos.map((m) => (
+                <option key={m.medicoId} value={m.medicoId}>
+                  {m.nombreCompleto} ({m.especialidadNombre || 'General'})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="col-12 col-md-auto d-flex gap-2">
+            <div className="btn-group btn-group-sm shadow-xs">
+              <button
+                type="button"
+                className={`btn ${viewMode === 'month' ? 'btn-primary' : 'btn-outline-secondary'}`}
+                onClick={() => setViewMode('month')}
               >
-                <option value="">Todos los médicos</option>
-                {medicos.map((m) => (
-                  <option key={m.medicoId} value={m.medicoId}>
-                    {m.nombreCompleto} ({m.especialidadNombre || 'General'})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="col-12 col-md-auto d-flex gap-2">
-              <div className="btn-group btn-group-sm">
-                <button
-                  type="button"
-                  className={`btn ${viewMode === 'month' ? 'btn-primary' : 'btn-outline-secondary'}`}
-                  onClick={() => setViewMode('month')}
-                >
-                  Mes
-                </button>
-                <button
-                  type="button"
-                  className={`btn ${viewMode === 'day' ? 'btn-primary' : 'btn-outline-secondary'}`}
-                  onClick={() => setViewMode('day')}
-                >
-                  Día
-                </button>
-              </div>
+                Mes
+              </button>
+              <button
+                type="button"
+                className={`btn ${viewMode === 'day' ? 'btn-primary' : 'btn-outline-secondary'}`}
+                onClick={() => setViewMode('day')}
+              >
+                Día
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Vista de Eventos del Calendario */}
-      <div className="card shadow-sm">
-        <div className="card-body">
-          {loading ? (
-            <LoadingSpinner message="Cargando agenda de turnos..." />
-          ) : eventos.length === 0 ? (
-            <div className="text-center py-5 text-muted">
-              <i className="bi bi-calendar-event fs-1 d-block mb-2 opacity-50"></i>
-              No hay turnos programados para este período.
-            </div>
-          ) : (
-            <div className="row g-2">
-              {eventos.map((ev) => (
-                <div key={ev.id} className="col-12 col-md-6 col-lg-4 col-xl-3">
-                  <div
-                    onClick={() => handleEventoClick(ev)}
-                    className="card h-100 border p-3 cursor-pointer shadow-hover"
-                    style={{
-                      borderLeft: `5px solid ${ev.color} !important`,
-                      cursor: 'pointer',
-                      transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                    }}
-                  >
-                    <div className="d-flex justify-content-between align-items-start mb-2">
-                      <span className="badge" style={{ backgroundColor: ev.color, color: ev.textColor }}>
-                        {ev.extendedProps.estado}
-                      </span>
-                      <small className="fw-bold text-muted">
-                        {new Date(ev.start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </small>
-                    </div>
-
-                    <h6 className="fw-bold mb-1 text-truncate">
-                      {ev.extendedProps.paciente !== 'Disponible' ? ev.extendedProps.paciente : 'Turno Disponible'}
-                    </h6>
-
-                    <small className="text-muted d-block text-truncate">
-                      <i className="bi bi-person-badge me-1"></i>
-                      {ev.extendedProps.medico}
-                    </small>
-
-                    {ev.extendedProps.motivo && (
-                      <small className="text-muted d-block text-truncate mt-1 fst-italic">
-                        "{ev.extendedProps.motivo}"
-                      </small>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+      {/* Calendar Grid View */}
+      <div className="card shadow-sm border p-4">
+        {loading ? (
+          <TableSkeleton rows={6} />
+        ) : eventos.length === 0 ? (
+          <div className="text-center py-5 text-secondary">
+            <i className="bi bi-calendar-x fs-1 d-block mb-2 text-muted opacity-50"></i>
+            <h6 className="fw-semibold mb-1">No hay turnos programados en este período</h6>
+            <p className="small text-muted mb-0">Selecciona otro médico o rango de fecha para visualizar la agenda.</p>
+          </div>
+        ) : (
+          <div className="row g-3">
+            {eventos.map((ev) => (
+              <div key={ev.id} className="col-12 col-md-6 col-lg-4 col-xl-3">
+                <CalendarioEventoCard evento={ev} onClick={handleEventoClick} />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Modal Asignar Turno */}
       {showAsignarModal && selectedEvento && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}>
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content">
               <form onSubmit={handleAsignarSubmit}>
@@ -303,17 +349,19 @@ export const CalendarioPage: React.FC = () => {
                   <h5 className="modal-title fw-bold">Asignar Paciente a Turno</h5>
                   <button type="button" className="btn-close" onClick={() => setShowAsignarModal(false)}></button>
                 </div>
-                <div className="modal-body">
-                  <div className="bg-light p-3 rounded-3 mb-3">
-                    <span className="text-muted small d-block">Médico:</span>
-                    <strong>{selectedEvento.extendedProps.medico}</strong> ({selectedEvento.extendedProps.especialidad})
-                    <div className="small text-muted mt-1">
-                      Horario: {new Date(selectedEvento.start).toLocaleString()}
-                    </div>
+                <div className="modal-body p-4">
+                  <div className="p-3 badge-soft-primary rounded-3 mb-3">
+                    <span className="small text-secondary d-block">Médico Asignado:</span>
+                    <strong className="fs-6 d-block text-primary-emphasis">
+                      {selectedEvento.extendedProps.medico}
+                    </strong>
+                    <small className="text-secondary d-block mt-1">
+                      {selectedEvento.extendedProps.especialidad} | {new Date(selectedEvento.start).toLocaleString()}
+                    </small>
                   </div>
 
-                  <div className="mb-3">
-                    <label className="form-label small fw-semibold">Buscar Paciente (por nombre o DNI) *</label>
+                  <div className="mb-3 position-relative">
+                    <label className="form-label small fw-semibold text-secondary">Buscar Paciente (Nombre o DNI) *</label>
                     <input
                       type="text"
                       className="form-control"
@@ -322,7 +370,7 @@ export const CalendarioPage: React.FC = () => {
                       onChange={(e) => searchPacientes(e.target.value)}
                     />
                     {pacientesList.length > 0 && (
-                      <div className="list-group mt-2 border shadow-sm" style={{ maxHeight: '160px', overflowY: 'auto' }}>
+                      <div className="list-group position-absolute w-100 mt-1 border shadow-lg z-3" style={{ maxHeight: '180px', overflowY: 'auto' }}>
                         {pacientesList.map((p) => (
                           <button
                             key={p.pacienteId}
@@ -344,22 +392,27 @@ export const CalendarioPage: React.FC = () => {
                   </div>
 
                   <div className="mb-3">
-                    <label className="form-label small fw-semibold">Motivo de Consulta</label>
+                    <label className="form-label small fw-semibold text-secondary">Motivo de Consulta</label>
                     <textarea
                       className="form-control"
                       rows={2}
+                      placeholder="Motivo o síntoma inicial..."
                       value={motivoTurno}
                       onChange={(e) => setMotivoTurno(e.target.value)}
-                      placeholder="Ej: Control de rutina, dolor lumbar..."
                     ></textarea>
                   </div>
                 </div>
                 <div className="modal-footer">
-                  <button type="button" className="btn btn-secondary" onClick={() => setShowAsignarModal(false)}>
+                  <button type="button" className="btn btn-secondary rounded-pill px-3" onClick={() => setShowAsignarModal(false)}>
                     Cancelar
                   </button>
-                  <button type="submit" disabled={submittingAsignar || !selectedPacienteId} className="btn btn-primary">
-                    {submittingAsignar ? 'Asignando...' : 'Asignar Turno'}
+                  <button
+                    type="submit"
+                    disabled={submittingAsignar || !selectedPacienteId}
+                    className="btn btn-primary d-inline-flex align-items-center gap-2 rounded-pill px-4 shadow-sm"
+                  >
+                    {submittingAsignar && <span className="spinner-border spinner-border-sm"></span>}
+                    <span>Asignar Turno</span>
                   </button>
                 </div>
               </form>
@@ -368,27 +421,27 @@ export const CalendarioPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal Cambiar Estado o Ir a Consulta */}
+      {/* Modal Cambiar Estado */}
       {showEstadoModal && selectedEvento && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
+        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}>
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content">
               <form onSubmit={handleEstadoSubmit}>
                 <div className="modal-header">
-                  <h5 className="modal-title fw-bold">Gestión de Turno</h5>
+                  <h5 className="modal-title fw-bold">Modificar Turno Asignado</h5>
                   <button type="button" className="btn-close" onClick={() => setShowEstadoModal(false)}></button>
                 </div>
-                <div className="modal-body">
-                  <div className="mb-3">
-                    <label className="text-muted small d-block">Paciente:</label>
-                    <h5 className="fw-bold mb-0">{selectedEvento.extendedProps.paciente}</h5>
-                    <small className="text-muted">
+                <div className="modal-body p-4">
+                  <div className="p-3 badge-soft-primary rounded-3 mb-3">
+                    <span className="small text-secondary d-block">Paciente:</span>
+                    <h5 className="fw-bold mb-0 text-primary-emphasis">{selectedEvento.extendedProps.paciente}</h5>
+                    <small className="text-secondary d-block mt-1">
                       Dr/a. {selectedEvento.extendedProps.medico} - {new Date(selectedEvento.start).toLocaleTimeString()}
                     </small>
                   </div>
 
                   <div className="mb-3">
-                    <label className="form-label small fw-semibold">Estado Actual / Modificar</label>
+                    <label className="form-label small fw-semibold text-secondary">Estado Actual / Modificar</label>
                     <select
                       className="form-select"
                       value={nuevoEstado}
@@ -405,17 +458,18 @@ export const CalendarioPage: React.FC = () => {
                   <div className="d-grid mt-4">
                     <Link
                       to={`/consultas/atender/${selectedEvento.id}`}
-                      className="btn btn-outline-primary d-flex align-items-center justify-content-center gap-2 py-2"
+                      className="btn btn-primary d-flex align-items-center justify-content-center gap-2 py-2 rounded-3 shadow-sm"
                     >
-                      <i className="bi bi-clipboard2-pulse fs-5"></i> Abrir Atención Médica / Consulta
+                      <i className="bi bi-clipboard2-pulse fs-5"></i>
+                      <span>Abrir Atención Médica / Consulta</span>
                     </Link>
                   </div>
                 </div>
                 <div className="modal-footer">
-                  <button type="button" className="btn btn-secondary" onClick={() => setShowEstadoModal(false)}>
+                  <button type="button" className="btn btn-secondary rounded-pill px-3" onClick={() => setShowEstadoModal(false)}>
                     Cerrar
                   </button>
-                  <button type="submit" disabled={submittingEstado} className="btn btn-primary">
+                  <button type="submit" disabled={submittingEstado} className="btn btn-outline-primary rounded-pill px-4">
                     {submittingEstado ? 'Guardando...' : 'Guardar Estado'}
                   </button>
                 </div>
