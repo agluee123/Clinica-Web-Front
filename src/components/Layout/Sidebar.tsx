@@ -17,8 +17,23 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(({ expanded, onToggle 
 
   return (
     <nav className={`sidebar bg-dark text-white d-flex flex-column ${expanded ? 'expanded' : ''}`}>
+      {/* Floating Collapse/Expand Toggle on Sidebar Edge */}
+      <button
+        type="button"
+        onClick={onToggle}
+        className="sidebar-toggle-btn"
+        title={expanded ? 'Colapsar barra' : 'Expandir barra'}
+        aria-label={expanded ? 'Colapsar barra' : 'Expandir barra'}
+      >
+        <i className={`bi ${expanded ? 'bi-chevron-left' : 'bi-chevron-right'}`}></i>
+      </button>
+
       {/* Brand Header */}
-      <div className="d-flex align-items-center justify-content-between px-3 py-3 border-bottom border-dark-subtle">
+      <div
+        className={`d-flex align-items-center py-3 border-bottom border-dark-subtle ${
+          expanded ? 'justify-content-start px-3' : 'justify-content-center px-2'
+        }`}
+      >
         <div className="d-flex align-items-center overflow-hidden gap-2">
           <div
             className="d-flex align-items-center justify-content-center rounded-3 bg-primary text-white shadow-sm flex-shrink-0"
@@ -35,14 +50,6 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(({ expanded, onToggle 
             </div>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onToggle}
-          className="btn btn-sm btn-outline-secondary border-0 text-secondary p-1"
-          title={expanded ? 'Colapsar barra' : 'Expandir barra'}
-        >
-          <i className={`bi ${expanded ? 'bi-chevron-left' : 'bi-chevron-right'} fs-6`}></i>
-        </button>
       </div>
 
       {/* Navigation Links */}
@@ -110,7 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(({ expanded, onToggle 
 
       {/* User Footer in Sidebar */}
       {user && (
-        <div className="p-3 border-top border-dark-subtle mt-auto">
+        <div className={`p-3 border-top border-dark-subtle mt-auto ${expanded ? '' : 'd-flex justify-content-center px-2'}`}>
           <div className="d-flex align-items-center gap-2">
             <div className="avatar-initials flex-shrink-0">
               {getInitials(user.email)}

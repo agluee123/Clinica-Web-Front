@@ -29,8 +29,26 @@ export const medicosService = {
     return response.data;
   },
 
-  generarTurnos: async (data: GenerarTurnosLote): Promise<ApiResponse<{ cantidadTurnos: number }>> => {
-    const response = await api.post<ApiResponse<{ cantidadTurnos: number }>>('/medicos/generar-turnos', data);
+  generarTurnos: async (data: GenerarTurnosLote): Promise<ApiResponse<{ cantidad?: number; cantidadTurnos?: number }>> => {
+    const normalizeTime = (t: string) => (t.length === 5 ? `${t}:00` : t);
+    const dias = data.diasSemana && data.diasSemana.length > 0 ? data.diasSemana : [1, 2, 3, 4, 5];
+    const horariosPorDia = dias.map((dia) => ({
+      dia,
+      atiende: true,
+      horaInicio: normalizeTime(data.horaInicio),
+      horaFin: normalizeTime(data.horaFin),
+    }));
+
+    const payload = {
+      medicoId: data.medicoId,
+      medicoNombre: data.medicoNombre ?? '',
+      fechaDesde: data.fechaDesde,
+      fechaHasta: data.fechaHasta,
+      duracionMinutos: data.duracionMinutos,
+      horariosPorDia,
+    };
+
+    const response = await api.post<ApiResponse<{ cantidad?: number; cantidadTurnos?: number }>>('/turnos/generar', payload);
     return response.data;
   },
 };

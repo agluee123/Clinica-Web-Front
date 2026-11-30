@@ -26,11 +26,13 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ title = 'Sistema de G
         <button
           onClick={toggleDarkMode}
           type="button"
-          className="btn btn-sm btn-outline-secondary border-0 rounded-circle p-2 d-flex align-items-center justify-content-center"
-          style={{ width: '36px', height: '36px' }}
+          className="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 d-flex align-items-center gap-2"
           title={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
         >
-          <i className={`bi ${darkMode ? 'bi-sun-fill text-warning' : 'bi-moon-stars text-secondary'} fs-6`}></i>
+          <i className={`bi ${darkMode ? 'bi-sun-fill text-warning' : 'bi-moon-stars-fill text-primary'}`}></i>
+          <span className="d-none d-lg-inline small fw-medium">
+            {darkMode ? 'Modo Claro' : 'Modo Oscuro'}
+          </span>
         </button>
 
         {user ? (

@@ -133,11 +133,13 @@ export const MedicosListPage: React.FC = () => {
   const [selectedMedicoParaTurnos, setSelectedMedicoParaTurnos] = useState<MedicoItem | null>(null);
   const [turnosData, setTurnosData] = useState<GenerarTurnosLote>({
     medicoId: 0,
+    medicoNombre: '',
     fechaDesde: new Date().toISOString().split('T')[0],
     fechaHasta: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
     horaInicio: '08:00',
     horaFin: '14:00',
     duracionMinutos: 30,
+    diasSemana: [1, 2, 3, 4, 5],
   });
   const [generatingTurnos, setGeneratingTurnos] = useState(false);
 
@@ -219,11 +221,13 @@ export const MedicosListPage: React.FC = () => {
     setSelectedMedicoParaTurnos(m);
     setTurnosData({
       medicoId: m.medicoId,
+      medicoNombre: `${m.apellido} ${m.nombre}`.trim(),
       fechaDesde: new Date().toISOString().split('T')[0],
       fechaHasta: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
       horaInicio: '08:00',
       horaFin: '14:00',
       duracionMinutos: 30,
+      diasSemana: [1, 2, 3, 4, 5],
     });
     setShowTurnosModal(true);
   }, []);
@@ -266,13 +270,18 @@ export const MedicosListPage: React.FC = () => {
 
   const handleGenerarTurnosSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!turnosData.diasSemana || turnosData.diasSemana.length === 0) {
+      setAlert({ type: 'danger', text: 'Debe seleccionar al menos un día de la semana.' });
+      return;
+    }
     try {
       setGeneratingTurnos(true);
       const res = await medicosService.generarTurnos(turnosData);
       if (res.success) {
+        const cant = res.data?.cantidad ?? res.data?.cantidadTurnos;
         setAlert({
           type: 'success',
-          text: `Se generaron exitosamente ${res.data?.cantidadTurnos ?? 'los'} turnos para el médico.`,
+          text: res.message || `Se generaron exitosamente ${cant ?? 'los'} turnos para el médico.`,
         });
         setShowTurnosModal(false);
       } else {
@@ -581,6 +590,38 @@ export const MedicosListPage: React.FC = () => {
                         value={turnosData.horaFin}
                         onChange={(e) => setTurnosData({ ...turnosData, horaFin: e.target.value })}
                       />
+                    </div>
+                    <div className="col-12">
+                      <label className="form-label small fw-semibold text-secondary">Días de Atención *</label>
+                      <div className="d-flex flex-wrap gap-1">
+                        {[
+                          { id: 1, label: 'Lun' },
+                          { id: 2, label: 'Mar' },
+                          { id: 3, label: 'Mié' },
+                          { id: 4, label: 'Jue' },
+                          { id: 5, label: 'Vie' },
+                          { id: 6, label: 'Sáb' },
+                          { id: 0, label: 'Dom' },
+                        ].map((d) => {
+                          const active = (turnosData.diasSemana ?? []).includes(d.id);
+                          return (
+                            <button
+                              key={d.id}
+                              type="button"
+                              onClick={() => {
+                                const current = turnosData.diasSemana ?? [];
+                                const next = active
+                                  ? current.filter((x) => x !== d.id)
+                                  : [...current, d.id];
+                                setTurnosData({ ...turnosData, diasSemana: next });
+                              }}
+                              className={`btn btn-sm rounded-pill px-3 ${active ? 'btn-primary' : 'btn-outline-secondary'}`}
+                            >
+                              {d.label}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                     <div className="col-12">
                       <label className="form-label small fw-semibold text-secondary">Duración de Turno (Minutos) *</label>

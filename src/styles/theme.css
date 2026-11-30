@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Clinica.Web - Modern Medical Design System & Theme
-   Optimized according to Vercel React Best Practices
+   Clinica.Web - Alephoo-Inspired Clinical Design System & Dark Mode
+   Palette aligned with https://www.alephoo.com/clinicas/
    ========================================================================== */
 
 /* Import Bootstrap and Bootstrap Icons */
@@ -8,40 +8,50 @@
 @import 'bootstrap-icons/font/bootstrap-icons.css';
 
 :root {
-  /* Core Brand Colors */
-  --brand-primary: #4f46e5;       /* Indigo 600 */
-  --brand-primary-hover: #4338ca; /* Indigo 700 */
-  --brand-primary-light: #e0e7ff; /* Indigo 100 */
-  --brand-accent: #06b6d4;        /* Cyan 500 */
-  --brand-success: #10b981;       /* Emerald 500 */
-  --brand-warning: #f59e0b;       /* Amber 500 */
-  --brand-danger: #ef4444;        /* Rose 500 */
-  --brand-info: #3b82f6;          /* Blue 500 */
+  /* Alephoo Brand Palette */
+  --brand-primary: #287B65;        /* Alephoo Teal Button / CTA */
+  --brand-primary-hover: #1F6B57;  /* Alephoo Teal Button Hover */
+  --brand-teal: #49C4A8;           /* Alephoo Signature Teal */
+  --brand-teal-hover: #3BAA91;     /* Alephoo Teal Hover */
+  --brand-teal-light: #E6F6EC;     /* Alephoo Soft Mint Bg */
+  --brand-accent: #08CBB9;         /* Alephoo Vivid Mint Accent */
+  --brand-blue: #248EF4;           /* Alephoo Clinical Blue */
+  --brand-success: #1E9E57;        /* Alephoo OK Green */
+  --brand-warning: #D9731A;        /* Alephoo Warn Amber */
+  --brand-danger: #E74C3C;         /* Alephoo Error Red */
+  --brand-indigo: #6366F1;         /* Alephoo Secondary Indigo */
+  --brand-emerald: #1E9E57;
 
-  /* Light Theme Surfaces (Slate Scale) */
-  --bg-body: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-surface-hover: #f1f5f9;
-  --bg-sidebar: #0f172a;
-  --bg-sidebar-hover: #1e293b;
-  --text-primary: #0f172a;
-  --text-secondary: #64748b;
-  --text-muted: #94a3b8;
-  --border-color: #e2e8f0;
-  --border-subtle: #f1f5f9;
-  --table-border: #f1f5f9;
-  --input-bg: #ffffff;
-  --input-text: #0f172a;
-  --input-border: #cbd5e1;
-  --input-focus-border: #6366f1;
+  /* Bootstrap Primary Overrides */
+  --bs-primary: #287B65;
+  --bs-primary-rgb: 40, 123, 101;
+  --bs-link-color: #287B65;
+  --bs-link-hover-color: #1F6B57;
+
+  /* Light Theme Surfaces */
+  --bg-body: #F5F7F9;
+  --bg-surface: #FFFFFF;
+  --bg-surface-hover: #F0F7F5;
+  --bg-sidebar: #0D283D;           /* Alephoo Deep Navy Card */
+  --bg-sidebar-hover: #163A56;
+  --text-primary: #1A1A1A;
+  --text-secondary: #656D7B;
+  --text-muted: #5F6B7C;
+  --border-color: #E5E7EB;
+  --border-subtle: #EEF1F4;
+  --table-border: #EEF1F4;
+  --input-bg: #FFFFFF;
+  --input-text: #1A1A1A;
+  --input-border: #CBD6E2;
+  --input-focus-border: #49C4A8;
 
   /* Shadows */
-  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.03);
-  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.04);
-  --shadow-glow: 0 0 20px -3px rgba(79, 70, 229, 0.25);
+  --shadow-xs: 0 1px 2px 0 rgb(13 40 61 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(13 40 61 / 0.08), 0 1px 2px -1px rgb(13 40 61 / 0.06);
+  --shadow-md: 0 4px 6px -1px rgb(13 40 61 / 0.08), 0 2px 4px -2px rgb(13 40 61 / 0.05);
+  --shadow-lg: 0 10px 15px -3px rgb(13 40 61 / 0.08), 0 4px 6px -4px rgb(13 40 61 / 0.03);
+  --shadow-xl: 0 20px 25px -5px rgb(13 40 61 / 0.12), 0 8px 10px -6px rgb(13 40 61 / 0.05);
+  --shadow-glow: 0 0 22px -3px rgba(73, 196, 168, 0.35);
 
   /* Radius */
   --radius-sm: 6px;
@@ -55,28 +65,36 @@
   --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.dark-mode {
-  /* Dark Theme Surfaces (Deep Midnight Navy) */
-  --bg-body: #090d16;
-  --bg-surface: #111827;
-  --bg-surface-hover: #1f2937;
-  --bg-sidebar: #090d16;
-  --bg-sidebar-hover: #1e293b;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --border-color: #1f2937;
-  --border-subtle: #1e293b;
-  --table-border: #1e293b;
-  --input-bg: #111827;
-  --input-text: #f8fafc;
-  --input-border: #374151;
-  --input-focus-border: #818cf8;
+.dark-mode,
+[data-bs-theme='dark'] {
+  /* Alephoo Dark Theme Surfaces (Deep Clinical Navy) */
+  --brand-primary: #49C4A8;
+  --brand-primary-hover: #7FE3CD;
+  --bs-primary: #49C4A8;
+  --bs-primary-rgb: 73, 196, 168;
+  --bs-link-color: #7FE3CD;
+  --bs-link-hover-color: #49C4A8;
 
-  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.4);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.4);
-  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.5);
-  --shadow-glow: 0 0 25px -3px rgba(99, 102, 241, 0.35);
+  --bg-body: #09131D;
+  --bg-surface: #0F1E2E;
+  --bg-surface-hover: #162B40;
+  --bg-sidebar: #071019;
+  --bg-sidebar-hover: #12263A;
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #7C8FA6;
+  --border-color: #1E3348;
+  --border-subtle: #16283B;
+  --table-border: #1E3348;
+  --input-bg: #0D1B2A;
+  --input-text: #F1F5F9;
+  --input-border: #26415C;
+  --input-focus-border: #49C4A8;
+
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.45);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.45);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.55);
+  --shadow-glow: 0 0 25px -3px rgba(73, 196, 168, 0.3);
 }
 
 /* ==========================================================================
@@ -99,7 +117,7 @@ body {
 }
 
 /* ==========================================================================
-   Modern Sidebar Layout
+   Modern Sidebar Layout (No Overlap When Collapsed)
    ========================================================================== */
 
 .sidebar {
@@ -111,21 +129,49 @@ body {
   bottom: 0;
   z-index: 1030;
   background-color: var(--bg-sidebar) !important;
-  border-right: 1px solid var(--border-color);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
   transition: width var(--transition-normal), background-color var(--transition-normal);
   display: flex;
   flex-direction: column;
+  overflow: visible;
 }
 
 .sidebar.expanded {
   width: 250px;
 }
 
+.sidebar-toggle-btn {
+  position: absolute;
+  top: 24px;
+  right: -13px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  cursor: pointer;
+  z-index: 1040;
+  transition: transform var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.sidebar-toggle-btn:hover {
+  background-color: var(--brand-teal);
+  color: #0D283D;
+  border-color: var(--brand-teal);
+  transform: scale(1.08);
+}
+
 .main-content {
   padding-left: 72px;
   background-color: var(--bg-body);
   min-height: 100vh;
-  transition: padding-left var(--transition-normal);
+  transition: padding-left var(--transition-normal), background-color var(--transition-normal);
   display: flex;
   flex-direction: column;
 }
@@ -136,12 +182,13 @@ body {
 }
 
 .sidebar .nav-link {
-  color: #94a3b8 !important;
+  color: #9FB3C8 !important;
   border-radius: var(--radius-md);
   margin: 3px 10px;
   padding: 10px 12px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   font-weight: 500;
   font-size: 0.9rem;
@@ -150,16 +197,20 @@ body {
   text-decoration: none;
 }
 
+.sidebar.expanded .nav-link {
+  justify-content: flex-start;
+}
+
 .sidebar .nav-link:hover {
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: rgba(73, 196, 168, 0.12);
   color: #ffffff !important;
   transform: translateX(2px);
 }
 
 .sidebar .nav-link.active {
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%) !important;
+  background: linear-gradient(135deg, #287B65 0%, #49C4A8 100%) !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
+  box-shadow: 0 4px 12px rgba(73, 196, 168, 0.35);
 }
 
 .sidebar .sidebar-text {
@@ -188,6 +239,11 @@ header.app-header {
   -webkit-backdrop-filter: blur(12px);
 }
 
+.app-footer {
+  background-color: var(--bg-surface);
+  border-color: var(--border-color) !important;
+}
+
 /* ==========================================================================
    Cards, Glassmorphism & Modern Containers
    ========================================================================== */
@@ -198,7 +254,7 @@ header.app-header {
   color: var(--text-primary);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-normal);
 }
 
 .card:hover {
@@ -224,7 +280,7 @@ header.app-header {
 }
 
 /* ==========================================================================
-   KPI Cards & Gradients
+   KPI Cards & Alephoo Gradients
    ========================================================================== */
 
 .kpi-card {
@@ -240,23 +296,23 @@ header.app-header {
 }
 
 .kpi-gradient-pacientes {
-  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  background: linear-gradient(135deg, #287B65 0%, #49C4A8 100%);
 }
 
 .kpi-gradient-medicos {
-  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  background: linear-gradient(135deg, #0D283D 0%, #1E4E75 100%);
 }
 
 .kpi-gradient-turnos {
-  background: linear-gradient(135deg, #d946ef 0%, #ec4899 100%);
+  background: linear-gradient(135deg, #1565C0 0%, #248EF4 100%);
 }
 
 .kpi-gradient-obras {
-  background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%);
+  background: linear-gradient(135deg, #0891B2 0%, #08CBB9 100%);
 }
 
 .kpi-icon-glow {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(8px);
   border-radius: var(--radius-md);
   width: 48px;
@@ -317,37 +373,134 @@ header.app-header {
 }
 
 /* ==========================================================================
-   Pills & Badges (Soft Palette)
+   Dark Mode Overrides for Bootstrap Utility Classes
+   ========================================================================== */
+
+.dark-mode .bg-light,
+.dark-mode .table-light,
+.dark-mode .table-light > th,
+.dark-mode .table-light > td {
+  background-color: var(--bg-surface-hover) !important;
+  color: var(--text-primary) !important;
+}
+
+.dark-mode .text-dark {
+  color: var(--text-primary) !important;
+}
+
+.dark-mode .text-muted {
+  color: var(--text-secondary) !important;
+}
+
+.dark-mode .border,
+.dark-mode .border-top,
+.dark-mode .border-bottom,
+.dark-mode .border-end {
+  border-color: var(--border-color) !important;
+}
+
+.dark-mode .list-group-item {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.dark-mode .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* ==========================================================================
+   Pills & Badges (Alephoo Soft Palette)
    ========================================================================== */
 
 .badge-soft-primary {
-  background-color: rgba(79, 70, 229, 0.12);
-  color: #6366f1;
-  border: 1px solid rgba(79, 70, 229, 0.25);
+  background-color: rgba(73, 196, 168, 0.14);
+  color: #287B65;
+  border: 1px solid rgba(73, 196, 168, 0.35);
 }
 
+.dark-mode .badge-soft-primary {
+  background-color: rgba(73, 196, 168, 0.18);
+  color: #7FE3CD;
+  border-color: rgba(73, 196, 168, 0.35);
+}
+
+.badge-soft-indigo {
+  background-color: rgba(36, 142, 244, 0.12);
+  color: #1565C0;
+  border: 1px solid rgba(36, 142, 244, 0.25);
+}
+
+.dark-mode .badge-soft-indigo {
+  background-color: rgba(36, 142, 244, 0.18);
+  color: #60A5FA;
+  border-color: rgba(36, 142, 244, 0.35);
+}
+
+.badge-soft-emerald,
 .badge-soft-success {
-  background-color: rgba(16, 185, 129, 0.12);
-  color: #10b981;
-  border: 1px solid rgba(16, 185, 129, 0.25);
+  background-color: rgba(30, 158, 87, 0.12);
+  color: #15803D;
+  border: 1px solid rgba(30, 158, 87, 0.28);
 }
 
+.dark-mode .badge-soft-emerald,
+.dark-mode .badge-soft-success {
+  background-color: rgba(73, 196, 168, 0.18);
+  color: #7FE3CD;
+  border-color: rgba(73, 196, 168, 0.35);
+}
+
+.badge-soft-cyan {
+  background-color: rgba(8, 203, 185, 0.12);
+  color: #0E7490;
+  border: 1px solid rgba(8, 203, 185, 0.28);
+}
+
+.dark-mode .badge-soft-cyan {
+  background-color: rgba(8, 203, 185, 0.18);
+  color: #5EEAD4;
+  border-color: rgba(8, 203, 185, 0.35);
+}
+
+.badge-soft-amber,
 .badge-soft-warning {
-  background-color: rgba(245, 158, 11, 0.12);
-  color: #f59e0b;
-  border: 1px solid rgba(245, 158, 11, 0.25);
+  background-color: rgba(217, 115, 26, 0.12);
+  color: #B45309;
+  border: 1px solid rgba(217, 115, 26, 0.28);
 }
 
+.dark-mode .badge-soft-amber,
+.dark-mode .badge-soft-warning {
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #FCD34D;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.badge-soft-rose,
 .badge-soft-danger {
-  background-color: rgba(239, 68, 68, 0.12);
-  color: #ef4444;
-  border: 1px solid rgba(239, 68, 68, 0.25);
+  background-color: rgba(231, 76, 60, 0.12);
+  color: #C0392B;
+  border: 1px solid rgba(231, 76, 60, 0.25);
+}
+
+.dark-mode .badge-soft-rose,
+.dark-mode .badge-soft-danger {
+  background-color: rgba(239, 68, 68, 0.18);
+  color: #FCA5A5;
+  border-color: rgba(239, 68, 68, 0.35);
 }
 
 .badge-soft-secondary {
-  background-color: rgba(100, 116, 139, 0.12);
-  color: #94a3b8;
-  border: 1px solid rgba(100, 116, 139, 0.25);
+  background-color: rgba(101, 109, 123, 0.12);
+  color: #656D7B;
+  border: 1px solid rgba(101, 109, 123, 0.25);
+}
+
+.dark-mode .badge-soft-secondary {
+  background-color: rgba(148, 163, 184, 0.15);
+  color: #CBD5E1;
+  border-color: rgba(148, 163, 184, 0.3);
 }
 
 .badge-status-dot {
@@ -378,7 +531,7 @@ header.app-header {
   background-color: var(--input-bg);
   color: var(--input-text);
   border-color: var(--input-focus-border);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+  box-shadow: 0 0 0 3px rgba(73, 196, 168, 0.22);
   outline: none;
 }
 
@@ -390,16 +543,19 @@ header.app-header {
 
 /* Buttons */
 .btn-primary {
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  background: linear-gradient(135deg, #287B65 0%, #3BAA91 100%);
   border: none;
+  color: #ffffff;
   font-weight: 500;
-  box-shadow: 0 2px 4px rgba(79, 70, 229, 0.3);
+  box-shadow: 0 2px 6px rgba(40, 123, 101, 0.3);
   transition: all var(--transition-fast);
 }
 
-.btn-primary:hover {
-  background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%);
-  box-shadow: 0 4px 8px rgba(79, 70, 229, 0.4);
+.btn-primary:hover,
+.btn-primary:focus {
+  background: linear-gradient(135deg, #1F6B57 0%, #287B65 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(40, 123, 101, 0.4);
   transform: translateY(-1px);
 }
 
@@ -412,6 +568,10 @@ header.app-header {
   background-color: var(--brand-primary);
   border-color: var(--brand-primary);
   color: #ffffff;
+}
+
+.dark-mode .btn-outline-primary:hover {
+  color: #09131D;
 }
 
 /* Modals */
@@ -436,14 +596,14 @@ header.app-header {
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, rgba(148, 163, 184, 0.1) 25%, rgba(148, 163, 184, 0.2) 37%, rgba(148, 163, 184, 0.1) 63%);
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.12) 25%, rgba(148, 163, 184, 0.24) 37%, rgba(148, 163, 184, 0.12) 63%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease infinite;
   border-radius: var(--radius-sm);
 }
 
 .dark-mode .skeleton-shimmer {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.03) 25%, rgba(255, 255, 255, 0.08) 37%, rgba(255, 255, 255, 0.03) 63%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.09) 37%, rgba(255, 255, 255, 0.04) 63%);
   background-size: 200% 100%;
 }
 
@@ -457,6 +617,6 @@ header.app-header {
   justify-content: center;
   font-weight: 600;
   font-size: 0.85rem;
-  background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
+  background: linear-gradient(135deg, #287B65 0%, #49C4A8 100%);
   color: #ffffff;
 }

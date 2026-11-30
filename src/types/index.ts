@@ -116,11 +116,13 @@ export interface TurnoCrear {
 
 export interface GenerarTurnosLote {
   medicoId: number;
+  medicoNombre?: string;
   fechaDesde: string;
   fechaHasta: string;
   horaInicio: string;
   horaFin: string;
   duracionMinutos: number;
+  diasSemana?: number[];
 }
 
 export interface ConsultaMedicaItem {
