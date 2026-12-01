@@ -127,7 +127,8 @@ export interface GenerarTurnosLote {
 
 export interface ConsultaMedicaItem {
   consultaMedicaId: number;
-  fechaHora: string;
+  fechaHora?: string;
+  fechaConsulta?: string;
   motivoConsulta: string;
   sintomas?: string;
   diagnosticoGeneral?: string;

@@ -51,7 +51,7 @@ export const PageSkeleton: React.FC = () => {
   );
 };
 
-export const TableSkeleton: React.FC<{ rows?: number; columns?: number }> = ({ rows = 5, columns = 4 }) => {
+export const TableSkeleton: React.FC<{ rows?: number; columns?: number }> = ({ rows = 5, columns: _columns = 4 }) => {
   return (
     <div className="py-2">
       {Array.from({ length: rows }).map((_, i) => (

@@ -72,7 +72,7 @@ const TurnoDashboardRow: React.FC<{ turno: TurnoItem }> = React.memo(({ turno })
       </td>
       <td>
         <span className={`badge ${getBadgeClass(turno.estado)} px-2 py-1 rounded-pill small`}>
-          <span className="badge-status-dot bg-current"></span>
+          <span className="badge-status-dot"></span>
           {turno.estado}
         </span>
       </td>
@@ -96,6 +96,9 @@ export const DashboardPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [todayLabel] = useState(() =>
+    new Date().toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+  );
 
   const fetchDashboard = useCallback(async (isRefresh = false) => {
     try {
@@ -156,7 +159,7 @@ export const DashboardPage: React.FC = () => {
         <div>
           <h2 className="fw-bold mb-1 tracking-tight">Panel de Control</h2>
           <p className="text-secondary small mb-0">
-            Resumen métrico y turnos programados para la jornada de hoy ({new Date().toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })})
+            Resumen métrico y turnos programados para la jornada de hoy ({todayLabel})
           </p>
         </div>
         <div className="d-flex gap-2">
@@ -216,59 +219,30 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Quick Action Shortcuts */}
-      <div className="row g-3 mb-4">
-        <div className="col-12 col-md-3">
-          <Link to="/calendario" className="card card-interactive border text-decoration-none p-3 h-100 shadow-xs">
-            <div className="d-flex align-items-center gap-3">
-              <div className="badge-soft-primary p-3 rounded-3">
-                <i className="bi bi-calendar-plus fs-4"></i>
-              </div>
-              <div>
-                <span className="fw-semibold text-primary-emphasis d-block">Agendar Turno</span>
-                <small className="text-secondary">Abrir agenda visual</small>
-              </div>
-            </div>
-          </Link>
-        </div>
-        <div className="col-12 col-md-3">
-          <Link to="/pacientes" className="card card-interactive border text-decoration-none p-3 h-100 shadow-xs">
-            <div className="d-flex align-items-center gap-3">
-              <div className="badge-soft-success p-3 rounded-3">
-                <i className="bi bi-person-plus fs-4"></i>
-              </div>
-              <div>
-                <span className="fw-semibold text-primary-emphasis d-block">Nuevo Paciente</span>
-                <small className="text-secondary">Registrar ficha clínica</small>
-              </div>
-            </div>
-          </Link>
-        </div>
-        <div className="col-12 col-md-3">
-          <Link to="/turnos" className="card card-interactive border text-decoration-none p-3 h-100 shadow-xs">
-            <div className="d-flex align-items-center gap-3">
-              <div className="badge-soft-warning p-3 rounded-3">
-                <i className="bi bi-table fs-4"></i>
-              </div>
-              <div>
-                <span className="fw-semibold text-primary-emphasis d-block">Gestión Turnos</span>
-                <small className="text-secondary">Ver listado y filtros</small>
-              </div>
-            </div>
-          </Link>
-        </div>
-        <div className="col-12 col-md-3">
-          <Link to="/medicos" className="card card-interactive border text-decoration-none p-3 h-100 shadow-xs">
-            <div className="d-flex align-items-center gap-3">
-              <div className="badge-soft-primary p-3 rounded-3">
-                <i className="bi bi-calendar-range fs-4"></i>
-              </div>
-              <div>
-                <span className="fw-semibold text-primary-emphasis d-block">Generar Turnos</span>
-                <small className="text-secondary">Lotes automáticos</small>
-              </div>
-            </div>
-          </Link>
+      {/* Quick Action Bar */}
+      <div className="card p-2 p-md-3 mb-4">
+        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <span className="small fw-semibold text-secondary text-uppercase px-2" style={{ fontSize: '0.73rem', letterSpacing: '0.04em' }}>
+            Accesos Rápidos
+          </span>
+          <div className="d-flex flex-wrap gap-2">
+            <Link to="/calendario" className="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-2">
+              <i className="bi bi-calendar-plus"></i>
+              <span>Agendar Turno</span>
+            </Link>
+            <Link to="/pacientes" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2">
+              <i className="bi bi-person-plus"></i>
+              <span>Nuevo Paciente</span>
+            </Link>
+            <Link to="/turnos" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2">
+              <i className="bi bi-table"></i>
+              <span>Gestión Turnos</span>
+            </Link>
+            <Link to="/medicos" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2">
+              <i className="bi bi-calendar-range"></i>
+              <span>Generar Agenda</span>
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -303,35 +277,35 @@ export const DashboardPage: React.FC = () => {
         <div className="col-12 col-lg-8">
           <div className="card shadow-sm h-100 p-3">
             <h6 className="fw-semibold mb-3">Distribución de Estados del Día</h6>
-            <div className="row text-center g-2">
+            <div className="row row-cols-2 row-cols-sm-3 row-cols-md-5 text-center g-2">
               <div className="col">
-                <div className="p-3 rounded-3 badge-soft-secondary">
-                  <span className="fs-4 fw-bold d-block">{data.turnosHoyLibres}</span>
-                  <small className="fw-medium">Disponibles</small>
+                <div className="p-2 p-xl-3 rounded-3 badge-soft-secondary">
+                  <span className="fs-4 fw-bold d-block tabular-nums">{data.turnosHoyLibres}</span>
+                  <small className="fw-medium text-nowrap" style={{ fontSize: '0.75rem' }}>Disponibles</small>
                 </div>
               </div>
               <div className="col">
-                <div className="p-3 rounded-3 badge-soft-warning">
-                  <span className="fs-4 fw-bold d-block">{turnosPendientes}</span>
-                  <small className="fw-medium">En Espera</small>
+                <div className="p-2 p-xl-3 rounded-3 badge-soft-warning">
+                  <span className="fs-4 fw-bold d-block tabular-nums">{turnosPendientes}</span>
+                  <small className="fw-medium text-nowrap" style={{ fontSize: '0.75rem' }}>En Espera</small>
                 </div>
               </div>
               <div className="col">
-                <div className="p-3 rounded-3 badge-soft-success">
-                  <span className="fs-4 fw-bold d-block">{data.turnosHoyAtendidos}</span>
-                  <small className="fw-medium">Atendidos</small>
+                <div className="p-2 p-xl-3 rounded-3 badge-soft-success">
+                  <span className="fs-4 fw-bold d-block tabular-nums">{data.turnosHoyAtendidos}</span>
+                  <small className="fw-medium text-nowrap" style={{ fontSize: '0.75rem' }}>Atendidos</small>
                 </div>
               </div>
               <div className="col">
-                <div className="p-3 rounded-3 badge-soft-danger">
-                  <span className="fs-4 fw-bold d-block">{data.turnosHoyCancelados}</span>
-                  <small className="fw-medium">Cancelados</small>
+                <div className="p-2 p-xl-3 rounded-3 badge-soft-danger">
+                  <span className="fs-4 fw-bold d-block tabular-nums">{data.turnosHoyCancelados}</span>
+                  <small className="fw-medium text-nowrap" style={{ fontSize: '0.75rem' }}>Cancelados</small>
                 </div>
               </div>
               <div className="col">
-                <div className="p-3 rounded-3 badge-soft-secondary">
-                  <span className="fs-4 fw-bold d-block">{data.turnosHoyAusentes}</span>
-                  <small className="fw-medium">Ausentes</small>
+                <div className="p-2 p-xl-3 rounded-3 badge-soft-secondary">
+                  <span className="fs-4 fw-bold d-block tabular-nums">{data.turnosHoyAusentes}</span>
+                  <small className="fw-medium text-nowrap" style={{ fontSize: '0.75rem' }}>Ausentes</small>
                 </div>
               </div>
             </div>

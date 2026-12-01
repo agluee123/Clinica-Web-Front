@@ -40,15 +40,17 @@ const CalendarioEventoCard: React.FC<{
   return (
     <div
       onClick={() => onClick(evento)}
-      className="card card-interactive h-100 p-3 shadow-xs border"
+      className="card card-interactive h-100 p-3 shadow-xs"
       style={{
-        borderLeft: `5px solid ${getBorderColor()} !important`,
+        borderLeftWidth: '4px',
+        borderLeftStyle: 'solid',
+        borderLeftColor: getBorderColor(),
         cursor: 'pointer',
       }}
     >
       <div className="d-flex justify-content-between align-items-center mb-2">
         <span className={`badge ${getBadgeClass()} px-2 py-1 rounded-pill small`}>
-          <span className="badge-status-dot bg-current"></span>
+          <span className="badge-status-dot"></span>
           {evento.extendedProps.estado}
         </span>
         <span className="fw-bold small text-secondary">
@@ -88,7 +90,7 @@ export const CalendarioPage: React.FC = () => {
   const [medicos, setMedicos] = useState<MedicoCatalogo[]>([]);
   const [selectedMedico, setSelectedMedico] = useState<number | undefined>(undefined);
   const [loading, setLoading] = useState(true);
-  const [currentDate, setCurrentDate] = useState<Date>(new Date());
+  const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
   const [viewMode, setViewMode] = useState<'month' | 'day'>('month');
 
   const [alert, setAlert] = useState<{ type: 'success' | 'danger'; text: string } | null>(null);
@@ -262,13 +264,13 @@ export const CalendarioPage: React.FC = () => {
         <div className="row g-2 align-items-center justify-content-between">
           <div className="col-12 col-md-auto d-flex align-items-center gap-2">
             <div className="btn-group btn-group-sm shadow-xs">
-              <button type="button" onClick={handlePrev} className="btn btn-outline-secondary px-3">
+              <button type="button" onClick={handlePrev} className="btn btn-outline-secondary px-3" aria-label="Período anterior">
                 <i className="bi bi-chevron-left"></i>
               </button>
               <button type="button" onClick={handleToday} className="btn btn-outline-secondary px-3 fw-semibold">
                 Hoy
               </button>
-              <button type="button" onClick={handleNext} className="btn btn-outline-secondary px-3">
+              <button type="button" onClick={handleNext} className="btn btn-outline-secondary px-3" aria-label="Período siguiente">
                 <i className="bi bi-chevron-right"></i>
               </button>
             </div>

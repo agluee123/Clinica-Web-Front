@@ -4,30 +4,41 @@ import { useTheme } from '../../context/ThemeContext';
 
 interface NavbarProps {
   title?: string;
+  onOpenMobileMenu?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = React.memo(({ title = 'Sistema de Gestión Clínica' }) => {
+export const Navbar: React.FC<NavbarProps> = React.memo(({ title = 'Sistema de Gestión Clínica', onOpenMobileMenu }) => {
   const { user, logout } = useAuth();
   const { darkMode, toggleDarkMode } = useTheme();
 
   return (
-    <header className="app-header py-2 px-3 px-md-4 d-flex justify-content-between align-items-center">
-      <div className="d-flex align-items-center gap-2">
-        <span className="badge badge-soft-primary px-2 py-1 rounded-pill small fw-semibold">
+    <header className="app-header py-2 px-3 px-md-4 d-flex justify-content-between align-items-center gap-2">
+      <div className="d-flex align-items-center gap-2 min-w-0">
+        {onOpenMobileMenu && (
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            className="btn btn-sm btn-outline-secondary d-md-none flex-shrink-0"
+            aria-label="Abrir menú de navegación"
+          >
+            <i className="bi bi-list fs-5"></i>
+          </button>
+        )}
+        <span className="badge badge-soft-primary px-2 py-1 small fw-semibold text-truncate">
           Clínica Anahí
         </span>
-        <h6 className="mb-0 fw-semibold d-none d-md-inline text-secondary fs-6">
+        <span className="mb-0 fw-medium d-none d-md-inline text-secondary small text-truncate">
           / {title}
-        </h6>
+        </span>
       </div>
 
-      <div className="d-flex align-items-center gap-2 gap-md-3">
-        {/* Dark Mode Toggle */}
+      <div className="d-flex align-items-center gap-2 flex-shrink-0">
         <button
           onClick={toggleDarkMode}
           type="button"
-          className="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 d-flex align-items-center gap-2"
+          className="btn btn-sm btn-outline-secondary px-2 px-md-3 py-1 d-flex align-items-center gap-2"
           title={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+          aria-label={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
         >
           <i className={`bi ${darkMode ? 'bi-sun-fill text-warning' : 'bi-moon-stars-fill text-primary'}`}></i>
           <span className="d-none d-lg-inline small fw-medium">
@@ -55,8 +66,9 @@ export const Navbar: React.FC<NavbarProps> = React.memo(({ title = 'Sistema de G
             <button
               onClick={logout}
               type="button"
-              className="btn btn-sm btn-outline-danger d-flex align-items-center gap-1 rounded-pill px-3 shadow-xs"
+              className="btn btn-sm btn-outline-danger d-flex align-items-center gap-1 px-2 px-md-3"
               title="Cerrar sesión"
+              aria-label="Cerrar sesión"
             >
               <i className="bi bi-box-arrow-right"></i>
               <span className="d-none d-md-inline small">Cerrar sesión</span>

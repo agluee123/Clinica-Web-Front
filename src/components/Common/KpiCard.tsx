@@ -10,23 +10,40 @@ interface KpiCardProps {
   subtitle?: string;
 }
 
+const getAccentStyle = (gradientClass: string) => {
+  switch (gradientClass) {
+    case 'kpi-gradient-pacientes':
+      return { card: 'kpi-accent-teal', icon: 'badge-soft-primary' };
+    case 'kpi-gradient-medicos':
+      return { card: 'kpi-accent-navy', icon: 'badge-soft-indigo' };
+    case 'kpi-gradient-turnos':
+      return { card: 'kpi-accent-blue', icon: 'badge-soft-amber' };
+    case 'kpi-gradient-obras':
+      return { card: 'kpi-accent-cyan', icon: 'badge-soft-cyan' };
+    default:
+      return { card: 'kpi-accent-teal', icon: 'badge-soft-primary' };
+  }
+};
+
 export const KpiCard: React.FC<KpiCardProps> = React.memo(({ title, value, icon, gradientClass, to, subtitle }) => {
+  const accent = getAccentStyle(gradientClass);
+
   const content = (
-    <div className={`kpi-card text-white p-3 p-md-4 shadow-sm h-100 ${gradientClass}`}>
-      <div className="d-flex justify-content-between align-items-start">
-        <div>
-          <span className="text-white text-opacity-75 small fw-semibold text-uppercase letter-spacing mb-1 d-block">
+    <div className={`kpi-card ${accent.card} p-3 p-md-4 h-100`}>
+      <div className="d-flex justify-content-between align-items-start gap-2">
+        <div className="min-w-0">
+          <span className="text-secondary small fw-semibold text-uppercase d-block mb-1" style={{ fontSize: '0.73rem', letterSpacing: '0.04em' }}>
             {title}
           </span>
-          <h2 className="display-6 fw-bold mb-1 text-white">{value}</h2>
+          <h2 className="h2 fw-bold mb-1 tabular-nums text-body">{value}</h2>
           {subtitle && (
-            <span className="text-white text-opacity-75 small d-flex align-items-center gap-1">
-              <i className="bi bi-clock-history"></i> {subtitle}
+            <span className="text-muted small d-flex align-items-center gap-1 text-truncate">
+              <i className="bi bi-dot"></i> {subtitle}
             </span>
           )}
         </div>
-        <div className="kpi-icon-glow">
-          <i className={`bi ${icon} fs-4 text-white`}></i>
+        <div className={`kpi-icon-box ${accent.icon}`}>
+          <i className={`bi ${icon}`}></i>
         </div>
       </div>
     </div>
@@ -34,7 +51,7 @@ export const KpiCard: React.FC<KpiCardProps> = React.memo(({ title, value, icon,
 
   if (to) {
     return (
-      <Link to={to} className="text-decoration-none">
+      <Link to={to} className="text-decoration-none d-block h-100">
         {content}
       </Link>
     );

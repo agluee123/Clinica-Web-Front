@@ -4,10 +4,12 @@ import { useAuth } from '../../context/AuthContext';
 
 interface SidebarProps {
   expanded: boolean;
+  mobileOpen?: boolean;
   onToggle: () => void;
+  onCloseMobile?: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = React.memo(({ expanded, onToggle }) => {
+export const Sidebar: React.FC<SidebarProps> = React.memo(({ expanded, mobileOpen = false, onToggle, onCloseMobile }) => {
   const { user, hasRole } = useAuth();
 
   const getInitials = (email?: string) => {
@@ -16,7 +18,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(({ expanded, onToggle 
   };
 
   return (
-    <nav className={`sidebar bg-dark text-white d-flex flex-column ${expanded ? 'expanded' : ''}`}>
+    <nav className={`sidebar bg-dark text-white d-flex flex-column ${expanded ? 'expanded' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
       {/* Floating Collapse/Expand Toggle on Sidebar Edge */}
       <button
         type="button"
@@ -53,7 +55,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(({ expanded, onToggle 
       </div>
 
       {/* Navigation Links */}
-      <div className="flex-grow-1 overflow-y-auto py-3 px-2">
+      <div className="flex-grow-1 overflow-y-auto py-3 px-2" onClick={onCloseMobile}>
         {/* Section: Principal */}
         <div className="nav flex-column gap-1">
           <NavLink to="/" end className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} title="Inicio">

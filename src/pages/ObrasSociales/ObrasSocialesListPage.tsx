@@ -17,13 +17,8 @@ const ObraSocialRow = memo(({ os, onEdit, onDelete }: ObraSocialRowProps) => {
       <td className="ps-3">
         <div className="d-flex align-items-center gap-3">
           <div
-            className="rounded-circle d-flex align-items-center justify-content-center text-primary fw-bold"
-            style={{
-              width: 38,
-              height: 38,
-              background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.12), rgba(6, 182, 212, 0.12))',
-              fontSize: '0.85rem',
-            }}
+            className="avatar-initials flex-shrink-0"
+            style={{ width: 36, height: 36 }}
           >
             <i className="bi bi-shield-check"></i>
           </div>

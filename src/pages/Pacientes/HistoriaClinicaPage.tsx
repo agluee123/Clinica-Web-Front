@@ -11,17 +11,23 @@ interface ConsultaCardProps {
 }
 
 const ConsultaCard = memo(({ consulta, orderNumber }: ConsultaCardProps) => {
-  const d = new Date(consulta.fechaHora);
-  const formattedDate = d.toLocaleDateString('es-AR', {
-    weekday: 'short',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-  const formattedTime = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  const rawDate = consulta.fechaConsulta || consulta.fechaHora;
+  const d = rawDate ? new Date(rawDate) : null;
+  const isValidDate = d && !isNaN(d.getTime());
+  const formattedDate = isValidDate
+    ? d.toLocaleDateString('es-AR', {
+        weekday: 'short',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      })
+    : 'Fecha no registrada';
+  const formattedTime = isValidDate
+    ? d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+    : '--:--';
 
   return (
-    <div className="card shadow-sm border-0 mb-3 overflow-hidden">
+    <div className="card shadow-sm mb-3 overflow-hidden">
       <div className="card-header bg-transparent py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div className="d-flex align-items-center gap-2">
           <span className="badge badge-soft-indigo px-3 py-2 font-monospace">
@@ -86,7 +92,10 @@ const ConsultaCard = memo(({ consulta, orderNumber }: ConsultaCardProps) => {
 
         {/* Recetas y Medicamentos */}
         {consulta.recetas && consulta.recetas.length > 0 && (
-          <div className="mt-4 p-3 rounded-3" style={{ background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.04), rgba(6, 182, 212, 0.04))', border: '1px solid rgba(79, 70, 229, 0.12)' }}>
+          <div
+            className="mt-4 p-3 rounded-3"
+            style={{ backgroundColor: 'rgba(40, 123, 101, 0.05)', border: '1px solid var(--border-color)' }}
+          >
             <div className="d-flex align-items-center gap-2 mb-2">
               <i className="bi bi-prescription2 text-primary fs-5"></i>
               <h6 className="fw-bold text-primary mb-0">Prescripción Médica</h6>
@@ -177,20 +186,26 @@ export const HistoriaClinicaPage: React.FC = () => {
     );
   }
 
-  const initials = paciente.nombreCompleto
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase();
+  const displayNombre =
+    paciente.nombreCompleto?.trim() ||
+    [paciente.apellido, paciente.nombre].filter(Boolean).join(' ').trim() ||
+    'Paciente';
+
+  const initials =
+    displayNombre
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase() || 'P';
 
   return (
     <div className="pb-4">
       {/* Navegación y Acciones */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
-          <nav aria-label="breadcrumb">
+          <nav aria-label="breadcrumb" className="d-print-none">
             <ol className="breadcrumb mb-1 small">
               <li className="breadcrumb-item">
                 <Link to="/pacientes" className="text-decoration-none">Pacientes</Link>
@@ -205,7 +220,7 @@ export const HistoriaClinicaPage: React.FC = () => {
           </h2>
           <p className="text-muted small mb-0">Evolución médica completa, diagnósticos y recetas prescriptas</p>
         </div>
-        <div className="d-flex align-items-center gap-2">
+        <div className="d-flex align-items-center gap-2 d-print-none">
           <button
             onClick={() => window.print()}
             className="btn btn-outline-secondary d-flex align-items-center gap-2 shadow-sm"
@@ -219,17 +234,17 @@ export const HistoriaClinicaPage: React.FC = () => {
       </div>
 
       {/* Tarjeta Resumen del Paciente */}
-      <div className="card shadow-sm border-0 mb-4 overflow-hidden">
+      <div className="card shadow-sm mb-4 overflow-hidden">
         <div className="card-body p-4">
           <div className="row g-4 align-items-center">
             <div className="col-auto">
               <div
-                className="rounded-circle d-flex align-items-center justify-content-center text-primary fw-bold"
+                className="rounded-3 d-flex align-items-center justify-content-center text-white fw-bold"
                 style={{
-                  width: 64,
-                  height: 64,
-                  background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.15), rgba(6, 182, 212, 0.15))',
-                  fontSize: '1.4rem',
+                  width: 56,
+                  height: 56,
+                  backgroundColor: '#287B65',
+                  fontSize: '1.25rem',
                 }}
               >
                 {initials}
@@ -237,7 +252,7 @@ export const HistoriaClinicaPage: React.FC = () => {
             </div>
             <div className="col">
               <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
-                <h3 className="fw-bold text-body mb-0">{paciente.nombreCompleto}</h3>
+                <h3 className="fw-bold text-body mb-0">{displayNombre}</h3>
                 <span className="badge badge-soft-indigo font-monospace">
                   HC: {paciente.numeroHistoriaClinica || `#${paciente.pacienteId}`}
                 </span>

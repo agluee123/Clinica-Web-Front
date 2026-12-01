@@ -205,10 +205,10 @@ export const AtencionConsultaPage: React.FC = () => {
       {alert && <AlertMessage type={alert.type} message={alert.text} onClose={() => setAlert(null)} />}
 
       {/* Resumen del Turno y Paciente */}
-      <div className="card shadow-sm border-0 mb-4 overflow-hidden">
+      <div className="card shadow-sm mb-4 overflow-hidden">
         <div className="card-body p-4">
           <div className="row g-3 align-items-center">
-            <div className="col-12 col-md-4 border-end">
+            <div className="col-12 col-md-4 divider-md-end">
               <span className="text-muted small d-block mb-1">Paciente en Consulta</span>
               <h5 className="fw-bold text-primary mb-1">{turno.pacienteNombre || 'Paciente sin asignar'}</h5>
               <div className="d-flex align-items-center gap-2">
@@ -227,7 +227,7 @@ export const AtencionConsultaPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="col-12 col-md-4 border-end">
+            <div className="col-12 col-md-4 divider-md-end">
               <span className="text-muted small d-block mb-1">Profesional Actuante</span>
               <span className="fw-bold text-body d-block">{turno.medicoNombre}</span>
               <span className="badge badge-soft-emerald mt-1">{turno.especialidadNombre}</span>
@@ -252,12 +252,12 @@ export const AtencionConsultaPage: React.FC = () => {
         <div className="row g-4">
           {/* Columna Principal: Evolución Clínica */}
           <div className="col-12 col-lg-7">
-            <div className="card shadow-sm border-0 mb-4">
+            <div className="card shadow-sm mb-4">
               <div className="card-header bg-transparent py-3 px-4 border-bottom">
                 <div className="d-flex align-items-center gap-2">
                   <div
-                    className="rounded-circle d-flex align-items-center justify-content-center text-primary"
-                    style={{ width: 32, height: 32, backgroundColor: 'rgba(79, 70, 229, 0.1)' }}
+                    className="rounded-2 d-flex align-items-center justify-content-center text-primary"
+                    style={{ width: 32, height: 32, backgroundColor: 'rgba(40, 123, 101, 0.12)' }}
                   >
                     <i className="bi bi-clipboard2-pulse"></i>
                   </div>
@@ -338,12 +338,12 @@ export const AtencionConsultaPage: React.FC = () => {
           {/* Columna Lateral: Diagnósticos CIE-10 & Recetas */}
           <div className="col-12 col-lg-5">
             {/* Diagnósticos Codificados */}
-            <div className="card shadow-sm border-0 mb-4">
+            <div className="card shadow-sm mb-4">
               <div className="card-header bg-transparent py-3 px-4 border-bottom">
                 <div className="d-flex align-items-center gap-2">
                   <div
-                    className="rounded-circle d-flex align-items-center justify-content-center text-warning"
-                    style={{ width: 32, height: 32, backgroundColor: 'rgba(245, 158, 11, 0.1)' }}
+                    className="rounded-2 d-flex align-items-center justify-content-center text-warning"
+                    style={{ width: 32, height: 32, backgroundColor: 'rgba(217, 115, 26, 0.12)' }}
                   >
                     <i className="bi bi-tag"></i>
                   </div>
@@ -419,12 +419,12 @@ export const AtencionConsultaPage: React.FC = () => {
             </div>
 
             {/* Prescripción de Medicamentos */}
-            <div className="card shadow-sm border-0 mb-4">
+            <div className="card shadow-sm mb-4">
               <div className="card-header bg-transparent py-3 px-4 border-bottom">
                 <div className="d-flex align-items-center gap-2">
                   <div
-                    className="rounded-circle d-flex align-items-center justify-content-center text-emerald"
-                    style={{ width: 32, height: 32, backgroundColor: 'rgba(16, 185, 129, 0.1)', color: 'var(--color-emerald)' }}
+                    className="rounded-2 d-flex align-items-center justify-content-center"
+                    style={{ width: 32, height: 32, backgroundColor: 'rgba(40, 123, 101, 0.12)', color: '#287B65' }}
                   >
                     <i className="bi bi-prescription2"></i>
                   </div>
@@ -490,7 +490,7 @@ export const AtencionConsultaPage: React.FC = () => {
                         <div>
                           <strong className="small text-body d-block">{r.medicamento}</strong>
                           <span className="text-muted small">
-                            {[r.dosis, r.frecuencia, r.duracion].filter(Boolean).join(' &bull; ')}
+                            {[r.dosis, r.frecuencia, r.duracion].filter(Boolean).join(' • ')}
                           </span>
                         </div>
                         <button
@@ -514,7 +514,7 @@ export const AtencionConsultaPage: React.FC = () => {
             </div>
 
             {/* Botón Finalizar */}
-            <div className="card shadow-sm border-0 bg-primary-subtle p-3 text-center">
+            <div className="card shadow-sm bg-primary-subtle p-3 text-center">
               <button
                 type="submit"
                 disabled={saving}

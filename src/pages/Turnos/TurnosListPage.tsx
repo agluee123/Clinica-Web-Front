@@ -72,7 +72,7 @@ const TurnoRow: React.FC<{
           <span className="badge badge-soft-secondary">Libre / Sin paciente</span>
         )}
       </td>
-      <td>
+      <td className="d-none d-xl-table-cell">
         {turno.consultorioNombre ? (
           <span className="small text-secondary">{turno.consultorioNombre}</span>
         ) : (
@@ -81,27 +81,29 @@ const TurnoRow: React.FC<{
       </td>
       <td>
         <span className={`badge ${getBadgeClass(turno.estado)} px-2 py-1 rounded-pill small`}>
-          <span className="badge-status-dot bg-current"></span>
+          <span className="badge-status-dot"></span>
           {turno.estado}
         </span>
       </td>
-      <td className="text-end">
+      <td className="text-end text-nowrap">
         <div className="btn-group btn-group-sm shadow-xs">
           <button
             type="button"
             onClick={() => onOpenEstado(turno)}
-            className="btn btn-outline-secondary"
+            className="btn btn-outline-secondary d-inline-flex align-items-center gap-1"
             title="Cambiar Estado"
           >
-            <i className="bi bi-arrow-repeat me-1"></i> Estado
+            <i className="bi bi-arrow-repeat"></i>
+            <span>Estado</span>
           </button>
           {turno.pacienteId && (
             <Link
               to={`/consultas/atender/${turno.turnoId}`}
-              className="btn btn-outline-primary"
+              className="btn btn-outline-primary d-inline-flex align-items-center gap-1"
               title="Atender Consulta"
             >
-              <i className="bi bi-clipboard2-pulse me-1"></i> Atender
+              <i className="bi bi-clipboard2-pulse"></i>
+              <span>Atender</span>
             </Link>
           )}
           {turno.estado !== 'Cancelado' && (
@@ -352,7 +354,7 @@ export const TurnosListPage: React.FC = () => {
                     <th>Fecha y Horario</th>
                     <th>Médico & Especialidad</th>
                     <th>Paciente</th>
-                    <th>Consultorio</th>
+                    <th className="d-none d-xl-table-cell">Consultorio</th>
                     <th>Estado</th>
                     <th className="text-end">Acciones</th>
                   </tr>

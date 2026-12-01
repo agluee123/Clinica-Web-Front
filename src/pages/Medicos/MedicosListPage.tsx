@@ -23,7 +23,7 @@ const MedicoRow: React.FC<{
     <tr>
       <td>
         <div className="d-flex align-items-center gap-3">
-          <div className="avatar-initials flex-shrink-0" style={{ background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)' }}>
+          <div className="avatar-initials flex-shrink-0" style={{ backgroundColor: '#0D283D' }}>
             {getInitials(medico.nombre, medico.apellido)}
           </div>
           <div>
@@ -131,7 +131,7 @@ export const MedicosListPage: React.FC = () => {
   // Modal Generar Turnos
   const [showTurnosModal, setShowTurnosModal] = useState(false);
   const [selectedMedicoParaTurnos, setSelectedMedicoParaTurnos] = useState<MedicoItem | null>(null);
-  const [turnosData, setTurnosData] = useState<GenerarTurnosLote>({
+  const [turnosData, setTurnosData] = useState<GenerarTurnosLote>(() => ({
     medicoId: 0,
     medicoNombre: '',
     fechaDesde: new Date().toISOString().split('T')[0],
@@ -140,7 +140,7 @@ export const MedicosListPage: React.FC = () => {
     horaFin: '14:00',
     duracionMinutos: 30,
     diasSemana: [1, 2, 3, 4, 5],
-  });
+  }));
   const [generatingTurnos, setGeneratingTurnos] = useState(false);
 
   // Modal Borrado

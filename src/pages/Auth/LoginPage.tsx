@@ -49,45 +49,41 @@ export const LoginPage: React.FC = () => {
   return (
     <div
       className="d-flex align-items-center justify-content-center min-vh-100 p-3 position-relative"
-      style={{
-        backgroundColor: 'var(--bg-body)',
-        backgroundImage: 'radial-gradient(circle at 50% 10%, rgba(79, 70, 229, 0.12), transparent 50%)',
-      }}
+      style={{ backgroundColor: 'var(--bg-body)' }}
     >
       {/* Dark/Light mode toggle */}
       <button
         onClick={toggleDarkMode}
         type="button"
-        className="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 m-3 m-md-4 rounded-pill px-3 py-1 shadow-xs"
+        className="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 m-3 m-md-4 px-3 py-1"
       >
         <i className={`bi ${darkMode ? 'bi-sun-fill text-warning' : 'bi-moon-stars'} me-1`}></i>
         <span className="small">{darkMode ? 'Modo Claro' : 'Modo Oscuro'}</span>
       </button>
 
       <div
-        className="card border shadow-lg p-4 p-md-5"
+        className="card border shadow-sm p-4 p-md-5"
         style={{
-          maxWidth: '440px',
+          maxWidth: '420px',
           width: '100%',
-          borderRadius: '24px',
-          backdropFilter: 'blur(16px)',
+          borderRadius: '12px',
         }}
       >
         {/* Clinic Logo & Brand */}
         <div className="text-center mb-4">
           <div
-            className="d-inline-flex align-items-center justify-content-center rounded-4 shadow-sm mb-3"
+            className="d-inline-flex align-items-center justify-content-center rounded-3 mb-3"
             style={{
-              width: '64px',
-              height: '64px',
-              background: 'linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%)',
+              width: '52px',
+              height: '52px',
+              backgroundColor: '#287B65',
               color: '#ffffff',
             }}
           >
-            <i className="bi bi-hospital fs-1"></i>
+            <i className="bi bi-hospital fs-3"></i>
           </div>
-          <h3 className="fw-bold mb-1 tracking-tight">Clinica.Web</h3>
-          <p className="text-secondary small mb-0">Sistema Integral de Gestión Clínica & Turnos</p>
+          <h4 className="fw-bold mb-1">Clinica.Web</h4>
+          <p className="text-secondary small mb-0">Sistema Integral de Gestión Clínica y Turnos</p>
         </div>
 
         {error && <AlertMessage type="danger" message={error} onClose={() => setError(null)} />}

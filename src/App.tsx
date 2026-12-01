@@ -5,6 +5,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { ProtectedRoute } from './components/Auth/ProtectedRoute';
 import { MainLayout } from './components/Layout/MainLayout';
 import { PageSkeleton } from './components/Common/LoadingSpinner';
+import { ErrorBoundary } from './components/Common/ErrorBoundary';
 
 // Vercel Best Practice: Route-based Code Splitting with React.lazy
 const LoginPage = lazy(() => import('./pages/Auth/LoginPage').then(m => ({ default: m.LoginPage })));
@@ -24,7 +25,8 @@ export const App: React.FC = () => {
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
-          <Suspense fallback={<PageSkeleton />}>
+          <ErrorBoundary>
+            <Suspense fallback={<PageSkeleton />}>
             <Routes>
               {/* Ruta pública */}
               <Route path="/login" element={<LoginPage />} />
@@ -131,6 +133,7 @@ export const App: React.FC = () => {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
+          </ErrorBoundary>
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>
