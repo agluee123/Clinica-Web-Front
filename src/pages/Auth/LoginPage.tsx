@@ -171,35 +171,37 @@ export const LoginPage: React.FC = () => {
           </button>
         </form>
 
-        {/* Demo Fast Access Pills */}
-        <div className="border-top pt-3">
-          <span className="d-block text-center text-muted small mb-2 fw-medium" style={{ fontSize: '0.78rem' }}>
-            Acceso Rápido de Prueba (Demo)
-          </span>
-          <div className="d-flex flex-wrap gap-2 justify-content-center">
-            <button
-              type="button"
-              onClick={() => fillCredentials('admin@clinica.local', 'Admin123!')}
-              className="btn btn-sm badge-soft-primary rounded-pill px-3 py-1 border-0"
-            >
-              <i className="bi bi-shield-lock me-1"></i> Admin
-            </button>
-            <button
-              type="button"
-              onClick={() => fillCredentials('medico@clinica.local', 'Medico123!')}
-              className="btn btn-sm badge-soft-success rounded-pill px-3 py-1 border-0"
-            >
-              <i className="bi bi-heart-pulse me-1"></i> Médico
-            </button>
-            <button
-              type="button"
-              onClick={() => fillCredentials('recepcion@clinica.local', 'Recepcion123!')}
-              className="btn btn-sm badge-soft-warning rounded-pill px-3 py-1 border-0"
-            >
-              <i className="bi bi-calendar-check me-1"></i> Recepción
-            </button>
+        {/* Demo Fast Access Pills (solo desarrollo) */}
+        {import.meta.env.DEV && (
+          <div className="border-top pt-3">
+            <span className="d-block text-center text-muted small mb-2 fw-medium" style={{ fontSize: '0.78rem' }}>
+              Acceso Rápido de Prueba (Demo)
+            </span>
+            <div className="d-flex flex-wrap gap-2 justify-content-center">
+              <button
+                type="button"
+                onClick={() => fillCredentials('admin@clinica.local', 'Admin123!')}
+                className="btn btn-sm badge-soft-primary rounded-pill px-3 py-1 border-0"
+              >
+                <i className="bi bi-shield-lock me-1"></i> Admin
+              </button>
+              <button
+                type="button"
+                onClick={() => fillCredentials('medico@clinica.local', 'Medico123!')}
+                className="btn btn-sm badge-soft-success rounded-pill px-3 py-1 border-0"
+              >
+                <i className="bi bi-heart-pulse me-1"></i> Médico
+              </button>
+              <button
+                type="button"
+                onClick={() => fillCredentials('recepcion@clinica.local', 'Recepcion123!')}
+                className="btn btn-sm badge-soft-warning rounded-pill px-3 py-1 border-0"
+              >
+                <i className="bi bi-calendar-check me-1"></i> Recepción
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
