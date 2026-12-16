@@ -14,6 +14,7 @@ const PacientesListPage = lazy(() => import('./pages/Pacientes/PacientesListPage
 const HistoriaClinicaPage = lazy(() => import('./pages/Pacientes/HistoriaClinicaPage').then(m => ({ default: m.HistoriaClinicaPage })));
 const MedicosListPage = lazy(() => import('./pages/Medicos/MedicosListPage').then(m => ({ default: m.MedicosListPage })));
 const TurnosListPage = lazy(() => import('./pages/Turnos/TurnosListPage').then(m => ({ default: m.TurnosListPage })));
+const AgendaConfigPage = lazy(() => import('./pages/Turnos/AgendaConfigPage').then(m => ({ default: m.AgendaConfigPage })));
 const CalendarioPage = lazy(() => import('./pages/Calendario/CalendarioPage').then(m => ({ default: m.CalendarioPage })));
 const AtencionConsultaPage = lazy(() => import('./pages/Consultas/AtencionConsultaPage').then(m => ({ default: m.AtencionConsultaPage })));
 const ObrasSocialesListPage = lazy(() => import('./pages/ObrasSociales/ObrasSocialesListPage').then(m => ({ default: m.ObrasSocialesListPage })));
@@ -84,6 +85,14 @@ export const App: React.FC = () => {
                   element={
                     <ProtectedRoute allowedRoles={['Administrador', 'Recepcionista', 'RecursosHumanos']}>
                       <TurnosListPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="turnos/agenda"
+                  element={
+                    <ProtectedRoute allowedRoles={['Administrador', 'RecursosHumanos']}>
+                      <AgendaConfigPage />
                     </ProtectedRoute>
                   }
                 />

@@ -93,6 +93,8 @@ export interface TurnoItem {
   turnoId: number;
   fechaHoraInicio: string;
   fechaHoraFin: string;
+  duracionMinutos?: number;
+  diaSemana?: number;
   estado: EstadoTurno;
   motivoConsulta?: string;
   pacienteId?: number;
@@ -100,9 +102,90 @@ export interface TurnoItem {
   pacienteDocumento?: string;
   medicoId: number;
   medicoNombre?: string;
+  especialidadId?: number;
   especialidadNombre?: string;
   consultorioNombre?: string;
   tieneConsulta: boolean;
+  rowVersion?: string;
+}
+
+export interface TurnosFilterParams {
+  fecha?: string;
+  fechaDesde?: string;
+  fechaHasta?: string;
+  diaSemana?: number;
+  horaDesde?: string;
+  horaHasta?: string;
+  medicoId?: number;
+  especialidadId?: number;
+  pacienteId?: number;
+  pacienteNombre?: string;
+  pacienteDocumento?: string;
+  estado?: EstadoTurno;
+  estados?: string;
+  pageNumber?: number;
+  pageSize?: number;
+}
+
+export interface AgendaDiaConfig {
+  diaSemana: string | number;
+  activo: boolean;
+  horaInicio: string;
+  horaFin: string;
+  duracionMinutos: number;
+}
+
+export interface AgendaExcepcion {
+  agendaExcepcionId: number;
+  medicoId?: number | null;
+  medicoNombre?: string | null;
+  fecha: string;
+  activo: boolean;
+  horaInicio?: string | null;
+  horaFin?: string | null;
+  duracionMinutos?: number | null;
+  motivo?: string | null;
+}
+
+export interface CrearAgendaExcepcion {
+  medicoId?: number | null;
+  fecha: string;
+  activo: boolean;
+  horaInicio?: string | null;
+  horaFin?: string | null;
+  duracionMinutos?: number | null;
+  motivo?: string | null;
+}
+
+export interface AgendaConfiguracionResponse {
+  medicoId: number;
+  medicoNombre: string;
+  dias: AgendaDiaConfig[];
+  excepciones: AgendaExcepcion[];
+}
+
+export interface ConflictoAgenda {
+  turnoId: number;
+  fechaHoraInicio: string;
+  fechaHoraFin: string;
+  estado: EstadoTurno;
+  pacienteNombre?: string | null;
+  motivo: string;
+}
+
+export interface PrevisualizacionAgendaResult {
+  turnosDisponiblesAReemplazar: number;
+  turnosNuevosAGenerar: number;
+  turnosProtegidosCount: number;
+  diasBloqueadosPorExcepcion: number;
+  conflictos: ConflictoAgenda[];
+}
+
+export interface AplicarAgendaResult {
+  turnosEliminados: number;
+  turnosGenerados: number;
+  turnosProtegidos: number;
+  conflictosRespetados: ConflictoAgenda[];
 }
 
 export interface TurnoCrear {

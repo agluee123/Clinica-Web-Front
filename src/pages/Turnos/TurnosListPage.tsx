@@ -2,12 +2,12 @@ import React, { useEffect, useState, useCallback, memo } from 'react';
 import { Link } from 'react-router-dom';
 import { turnosService } from '../../api/turnosService';
 import { catalogosService } from '../../api/catalogosService';
-import { TurnoItem, EstadoTurno, MedicoCatalogo } from '../../types';
+import { TurnoItem, EstadoTurno, MedicoCatalogo, CatalogoItem, TurnosFilterParams } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 import { Paginator } from '../../components/Common/Paginator';
 import { TableSkeleton } from '../../components/Common/LoadingSpinner';
 import { AlertMessage } from '../../components/Common/AlertMessage';
 
-// Vercel Rule 5.6: Memoized row component
 const TurnoRow: React.FC<{
   turno: TurnoItem;
   onOpenEstado: (t: TurnoItem) => void;
@@ -32,21 +32,26 @@ const TurnoRow: React.FC<{
     }
   };
 
+  const inicio = new Date(turno.fechaHoraInicio);
+  const fin = new Date(turno.fechaHoraFin);
+  const duracion = turno.duracionMinutos ?? Math.round((fin.getTime() - inicio.getTime()) / 60000);
+
   return (
     <tr>
       <td>
         <div>
           <span className="fw-bold d-block text-primary">
-            {new Date(turno.fechaHoraInicio).toLocaleDateString([], {
+            {inicio.toLocaleDateString('es-AR', {
               weekday: 'short',
               day: '2-digit',
               month: '2-digit',
             })}
           </span>
-          <small className="text-secondary" style={{ fontSize: '0.78rem' }}>
-            {new Date(turno.fechaHoraInicio).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          <small className="text-secondary d-block" style={{ fontSize: '0.78rem' }}>
+            {inicio.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
             {' - '}
-            {new Date(turno.fechaHoraFin).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            {fin.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
+            {duracion > 0 && <span className="ms-1 text-muted">({duracion} min)</span>}
           </small>
         </div>
       </td>
@@ -64,7 +69,7 @@ const TurnoRow: React.FC<{
             <span className="fw-medium text-primary-emphasis d-block">{turno.pacienteNombre}</span>
             {turno.pacienteDocumento && (
               <small className="text-secondary" style={{ fontSize: '0.78rem' }}>
-                Doc: {turno.pacienteDocumento}
+                DNI: {turno.pacienteDocumento}
               </small>
             )}
           </div>
@@ -106,7 +111,7 @@ const TurnoRow: React.FC<{
               <span>Atender</span>
             </Link>
           )}
-          {turno.estado !== 'Cancelado' && (
+          {turno.estado !== 'Cancelado' && turno.estado !== 'Atendido' && (
             <button
               type="button"
               onClick={() => onCancelar(turno)}
@@ -125,15 +130,27 @@ const TurnoRow: React.FC<{
 TurnoRow.displayName = 'TurnoRow';
 
 export const TurnosListPage: React.FC = () => {
+  const { hasRole } = useAuth();
+  const canConfigAgenda = hasRole('Administrador', 'RecursosHumanos');
+
   const [turnos, setTurnos] = useState<TurnoItem[]>([]);
   const [medicos, setMedicos] = useState<MedicoCatalogo[]>([]);
+  const [especialidades, setEspecialidades] = useState<CatalogoItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Filters
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [selectedMedico, setSelectedMedico] = useState<number | undefined>(undefined);
+  const [selectedEspecialidad, setSelectedEspecialidad] = useState<number | undefined>(undefined);
   const [selectedEstado, setSelectedEstado] = useState<EstadoTurno | ''>('');
-  const [fechaDesde, setFechaDesde] = useState<string>('');
-  const [fechaHasta, setFechaHasta] = useState<string>('');
+  const [fechaExacta, setFechaExacta] = useState('');
+  const [fechaDesde, setFechaDesde] = useState('');
+  const [fechaHasta, setFechaHasta] = useState('');
+  const [diaSemana, setDiaSemana] = useState<string>('');
+  const [horaDesde, setHoraDesde] = useState('');
+  const [horaHasta, setHoraHasta] = useState('');
+  const [pacienteNombre, setPacienteNombre] = useState('');
+  const [pacienteDocumento, setPacienteDocumento] = useState('');
 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -149,41 +166,69 @@ export const TurnosListPage: React.FC = () => {
   const [motivoConsulta, setMotivoConsulta] = useState('');
   const [submittingEstado, setSubmittingEstado] = useState(false);
 
-  const fetchTurnos = useCallback(async (page = 1) => {
-    try {
-      setLoading(true);
-      const res = await turnosService.getAll({
-        medicoId: selectedMedico,
-        estado: selectedEstado || undefined,
-        fechaDesde: fechaDesde || undefined,
-        fechaHasta: fechaHasta || undefined,
-        pageNumber: page,
-        pageSize,
-      });
-      setTurnos(res.items);
-      setCurrentPage(res.pageNumber);
-      setTotalPages(res.totalPages);
-      setTotalCount(res.totalCount);
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Error al cargar los turnos.';
-      setAlert({ type: 'danger', text: msg });
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedMedico, selectedEstado, fechaDesde, fechaHasta]);
+  const buildFilterParams = useCallback(
+    (page: number): TurnosFilterParams => ({
+      medicoId: selectedMedico,
+      especialidadId: selectedEspecialidad,
+      estado: selectedEstado || undefined,
+      fecha: fechaExacta || undefined,
+      fechaDesde: fechaExacta ? undefined : fechaDesde || undefined,
+      fechaHasta: fechaExacta ? undefined : fechaHasta || undefined,
+      diaSemana: diaSemana !== '' ? Number(diaSemana) : undefined,
+      horaDesde: horaDesde || undefined,
+      horaHasta: horaHasta || undefined,
+      pacienteNombre: pacienteNombre.trim() || undefined,
+      pacienteDocumento: pacienteDocumento.trim() || undefined,
+      pageNumber: page,
+      pageSize,
+    }),
+    [
+      selectedMedico,
+      selectedEspecialidad,
+      selectedEstado,
+      fechaExacta,
+      fechaDesde,
+      fechaHasta,
+      diaSemana,
+      horaDesde,
+      horaHasta,
+      pacienteNombre,
+      pacienteDocumento,
+    ]
+  );
 
-  // Vercel Rule 1.5: Parallel initial loading
+  const fetchTurnos = useCallback(
+    async (page = 1, overrideParams?: TurnosFilterParams) => {
+      try {
+        setLoading(true);
+        const res = await turnosService.getAll(overrideParams ?? buildFilterParams(page));
+        setTurnos(res.items);
+        setCurrentPage(res.pageNumber);
+        setTotalPages(res.totalPages);
+        setTotalCount(res.totalCount);
+      } catch (err: any) {
+        const msg = err.response?.data?.message || 'Error al cargar los turnos.';
+        setAlert({ type: 'danger', text: msg });
+      } finally {
+        setLoading(false);
+      }
+    },
+    [buildFilterParams]
+  );
+
   useEffect(() => {
     Promise.all([
       turnosService.getAll({ pageNumber: 1, pageSize }),
       catalogosService.getMedicos().catch(() => []),
+      catalogosService.getEspecialidades().catch(() => []),
     ])
-      .then(([turnosRes, medicosRes]) => {
+      .then(([turnosRes, medicosRes, espRes]) => {
         setTurnos(turnosRes.items);
         setCurrentPage(turnosRes.pageNumber);
         setTotalPages(turnosRes.totalPages);
         setTotalCount(turnosRes.totalCount);
         setMedicos(medicosRes);
+        setEspecialidades(espRes);
       })
       .catch(() => {
         setAlert({ type: 'danger', text: 'Error al cargar los turnos.' });
@@ -201,10 +246,18 @@ export const TurnosListPage: React.FC = () => {
 
   const handleResetFilters = () => {
     setSelectedMedico(undefined);
+    setSelectedEspecialidad(undefined);
     setSelectedEstado('');
+    setFechaExacta('');
     setFechaDesde('');
     setFechaHasta('');
-    setTimeout(() => fetchTurnos(1), 0);
+    setDiaSemana('');
+    setHoraDesde('');
+    setHoraHasta('');
+    setPacienteNombre('');
+    setPacienteDocumento('');
+    setCurrentPage(1);
+    fetchTurnos(1, { pageNumber: 1, pageSize });
   };
 
   const handleOpenCambiarEstado = useCallback((t: TurnoItem) => {
@@ -235,21 +288,34 @@ export const TurnosListPage: React.FC = () => {
     }
   };
 
-  const handleCancelarTurno = useCallback(async (t: TurnoItem) => {
-    if (!window.confirm(`¿Estás seguro de cancelar el turno ID #${t.turnoId} del ${new Date(t.fechaHoraInicio).toLocaleString()}?`)) return;
-    try {
-      const res = await turnosService.cancelar(t.turnoId);
-      if (res.success) {
-        setAlert({ type: 'success', text: 'Turno cancelado exitosamente.' });
-        fetchTurnos(currentPage);
-      } else {
-        setAlert({ type: 'danger', text: res.message || 'Error al cancelar turno.' });
+  const handleCancelarTurno = useCallback(
+    async (t: TurnoItem) => {
+      if (!window.confirm(`¿Estás seguro de cancelar el turno ID #${t.turnoId} del ${new Date(t.fechaHoraInicio).toLocaleString('es-AR')}?`)) return;
+      try {
+        const res = await turnosService.cancelar(t.turnoId);
+        if (res.success) {
+          setAlert({ type: 'success', text: 'Turno cancelado exitosamente.' });
+          fetchTurnos(currentPage);
+        } else {
+          setAlert({ type: 'danger', text: res.message || 'Error al cancelar turno.' });
+        }
+      } catch (err: any) {
+        const msg = err.response?.data?.message || err.response?.data?.title || 'Error al cancelar el turno.';
+        setAlert({ type: 'danger', text: msg });
       }
-    } catch (err: any) {
-      const msg = err.response?.data?.message || err.response?.data?.title || 'Error al cancelar el turno.';
-      setAlert({ type: 'danger', text: msg });
-    }
-  }, [currentPage, fetchTurnos]);
+    },
+    [currentPage, fetchTurnos]
+  );
+
+  const activeAdvancedCount = [
+    diaSemana !== '',
+    horaDesde !== '',
+    horaHasta !== '',
+    pacienteNombre.trim() !== '',
+    pacienteDocumento.trim() !== '',
+    selectedEspecialidad !== undefined,
+    fechaExacta !== '',
+  ].filter(Boolean).length;
 
   return (
     <div className="py-3">
@@ -257,12 +323,23 @@ export const TurnosListPage: React.FC = () => {
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
           <h2 className="fw-bold mb-1 tracking-tight">Turnos Médicos</h2>
-          <p className="text-secondary small mb-0">Listado general, filtrado por profesional y administración de estados</p>
+          <p className="text-secondary small mb-0">
+            Búsqueda avanzada combinable, administración de estados y control de superposiciones
+          </p>
         </div>
-        <div className="d-flex gap-2">
+        <div className="d-flex flex-wrap gap-2">
+          {canConfigAgenda && (
+            <Link
+              to={selectedMedico ? `/turnos/agenda?medicoId=${selectedMedico}` : '/turnos/agenda'}
+              className="btn btn-primary d-inline-flex align-items-center gap-2 rounded-pill px-4 shadow-xs"
+            >
+              <i className="bi bi-sliders"></i>
+              <span>Configurar Agenda</span>
+            </Link>
+          )}
           <Link to="/calendario" className="btn btn-outline-primary d-inline-flex align-items-center gap-2 rounded-pill px-4 shadow-xs">
             <i className="bi bi-calendar3"></i>
-            <span>Ver Agenda Calendario</span>
+            <span>Ver Calendario</span>
           </Link>
         </div>
       </div>
@@ -271,73 +348,181 @@ export const TurnosListPage: React.FC = () => {
 
       {/* Filter Card */}
       <div className="card shadow-xs border mb-4 p-3">
-        <form onSubmit={handleFilterSubmit} className="row g-2 align-items-end">
-          <div className="col-12 col-md-3">
-            <label className="form-label small fw-semibold text-secondary">Profesional Médico</label>
-            <select
-              className="form-select"
-              value={selectedMedico || ''}
-              onChange={(e) => setSelectedMedico(e.target.value ? parseInt(e.target.value) : undefined)}
-            >
-              <option value="">Todos los médicos</option>
-              {medicos.map((m) => (
-                <option key={m.medicoId} value={m.medicoId}>
-                  {m.nombreCompleto} ({m.especialidadNombre || 'General'})
-                </option>
-              ))}
-            </select>
+        <form onSubmit={handleFilterSubmit}>
+          <div className="row g-2 align-items-end">
+            <div className="col-12 col-md-3">
+              <label className="form-label small fw-semibold text-secondary">Profesional Médico</label>
+              <select
+                className="form-select"
+                value={selectedMedico || ''}
+                onChange={(e) => setSelectedMedico(e.target.value ? parseInt(e.target.value) : undefined)}
+              >
+                <option value="">Todos los médicos</option>
+                {medicos.map((m) => (
+                  <option key={m.medicoId} value={m.medicoId}>
+                    {m.nombreCompleto} ({m.especialidadNombre || 'General'})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="col-12 col-md-3">
+              <label className="form-label small fw-semibold text-secondary">Estado del Turno</label>
+              <select
+                className="form-select"
+                value={selectedEstado}
+                onChange={(e) => setSelectedEstado(e.target.value as EstadoTurno | '')}
+              >
+                <option value="">Todos los estados</option>
+                <option value="Disponible">Disponible</option>
+                <option value="Reservado">Reservado</option>
+                <option value="Confirmado">Confirmado</option>
+                <option value="Atendido">Atendido</option>
+                <option value="Cancelado">Cancelado</option>
+                <option value="Ausente">Ausente</option>
+              </select>
+            </div>
+
+            <div className="col-6 col-md-2">
+              <label className="form-label small fw-semibold text-secondary">Desde</label>
+              <input
+                type="date"
+                className="form-control"
+                disabled={fechaExacta !== ''}
+                value={fechaDesde}
+                onChange={(e) => setFechaDesde(e.target.value)}
+              />
+            </div>
+
+            <div className="col-6 col-md-2">
+              <label className="form-label small fw-semibold text-secondary">Hasta</label>
+              <input
+                type="date"
+                className="form-control"
+                disabled={fechaExacta !== ''}
+                value={fechaHasta}
+                onChange={(e) => setFechaHasta(e.target.value)}
+              />
+            </div>
+
+            <div className="col-12 col-md-2 d-flex gap-2">
+              <button type="submit" className="btn btn-primary w-100 rounded-pill shadow-xs">
+                Filtrar
+              </button>
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="btn btn-outline-secondary rounded-pill px-3 shadow-xs"
+                title="Limpiar todos los filtros"
+              >
+                <i className="bi bi-arrow-counterclockwise"></i>
+              </button>
+            </div>
           </div>
 
-          <div className="col-12 col-md-3">
-            <label className="form-label small fw-semibold text-secondary">Estado del Turno</label>
-            <select
-              className="form-select"
-              value={selectedEstado}
-              onChange={(e) => setSelectedEstado(e.target.value as EstadoTurno | '')}
-            >
-              <option value="">Todos los estados</option>
-              <option value="Disponible">Disponible</option>
-              <option value="Reservado">Reservado</option>
-              <option value="Confirmado">Confirmado</option>
-              <option value="Atendido">Atendido</option>
-              <option value="Cancelado">Cancelado</option>
-              <option value="Ausente">Ausente</option>
-            </select>
-          </div>
-
-          <div className="col-6 col-md-2">
-            <label className="form-label small fw-semibold text-secondary">Desde</label>
-            <input
-              type="date"
-              className="form-control"
-              value={fechaDesde}
-              onChange={(e) => setFechaDesde(e.target.value)}
-            />
-          </div>
-
-          <div className="col-6 col-md-2">
-            <label className="form-label small fw-semibold text-secondary">Hasta</label>
-            <input
-              type="date"
-              className="form-control"
-              value={fechaHasta}
-              onChange={(e) => setFechaHasta(e.target.value)}
-            />
-          </div>
-
-          <div className="col-12 col-md-2 d-flex gap-2">
-            <button type="submit" className="btn btn-primary w-100 rounded-pill shadow-xs">
-              Filtrar
-            </button>
+          {/* Toggle filtros avanzados */}
+          <div className="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
             <button
               type="button"
-              onClick={handleResetFilters}
-              className="btn btn-outline-secondary rounded-pill px-3 shadow-xs"
-              title="Limpiar filtros"
+              className="btn btn-sm btn-link text-decoration-none p-0 fw-medium d-inline-flex align-items-center gap-1"
+              onClick={() => setShowAdvanced((v) => !v)}
             >
-              <i className="bi bi-arrow-counterclockwise"></i>
+              <i className={`bi ${showAdvanced ? 'bi-chevron-up' : 'bi-funnel'}`}></i>
+              <span>{showAdvanced ? 'Ocultar filtros avanzados' : 'Más filtros (día, horario, paciente, DNI, especialidad)'}</span>
+              {activeAdvancedCount > 0 && (
+                <span className="badge badge-soft-primary ms-1">{activeAdvancedCount}</span>
+              )}
             </button>
+            <small className="text-muted tabular-nums">{totalCount} turno(s) encontrados</small>
           </div>
+
+          {showAdvanced && (
+            <div className="row g-2 mt-2 pt-2 border-top">
+              <div className="col-12 col-md-2">
+                <label className="form-label small fw-semibold text-secondary">Fecha específica</label>
+                <input
+                  type="date"
+                  className="form-control form-control-sm"
+                  value={fechaExacta}
+                  onChange={(e) => setFechaExacta(e.target.value)}
+                />
+              </div>
+
+              <div className="col-6 col-md-2">
+                <label className="form-label small fw-semibold text-secondary">Día de la semana</label>
+                <select
+                  className="form-select form-select-sm"
+                  value={diaSemana}
+                  onChange={(e) => setDiaSemana(e.target.value)}
+                >
+                  <option value="">Todos los días</option>
+                  <option value="1">Lunes</option>
+                  <option value="2">Martes</option>
+                  <option value="3">Miércoles</option>
+                  <option value="4">Jueves</option>
+                  <option value="5">Viernes</option>
+                  <option value="6">Sábado</option>
+                  <option value="0">Domingo</option>
+                </select>
+              </div>
+
+              <div className="col-3 col-md-1">
+                <label className="form-label small fw-semibold text-secondary">Hora desde</label>
+                <input
+                  type="time"
+                  className="form-control form-control-sm"
+                  value={horaDesde}
+                  onChange={(e) => setHoraDesde(e.target.value)}
+                />
+              </div>
+
+              <div className="col-3 col-md-1">
+                <label className="form-label small fw-semibold text-secondary">Hora hasta</label>
+                <input
+                  type="time"
+                  className="form-control form-control-sm"
+                  value={horaHasta}
+                  onChange={(e) => setHoraHasta(e.target.value)}
+                />
+              </div>
+
+              <div className="col-12 col-md-2">
+                <label className="form-label small fw-semibold text-secondary">Especialidad</label>
+                <select
+                  className="form-select form-select-sm"
+                  value={selectedEspecialidad || ''}
+                  onChange={(e) => setSelectedEspecialidad(e.target.value ? parseInt(e.target.value) : undefined)}
+                >
+                  <option value="">Todas</option>
+                  {especialidades.map((esp) => (
+                    <option key={esp.id} value={esp.id}>{esp.nombre}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="col-6 col-md-2">
+                <label className="form-label small fw-semibold text-secondary">Paciente (Nombre/Apellido)</label>
+                <input
+                  type="text"
+                  className="form-control form-control-sm"
+                  placeholder="Ej: Pérez"
+                  value={pacienteNombre}
+                  onChange={(e) => setPacienteNombre(e.target.value)}
+                />
+              </div>
+
+              <div className="col-6 col-md-2">
+                <label className="form-label small fw-semibold text-secondary">DNI Paciente</label>
+                <input
+                  type="text"
+                  className="form-control form-control-sm"
+                  placeholder="Ej: 41317252"
+                  value={pacienteDocumento}
+                  onChange={(e) => setPacienteDocumento(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
         </form>
       </div>
 
@@ -374,7 +559,7 @@ export const TurnosListPage: React.FC = () => {
                       <td colSpan={6} className="text-center py-5 text-secondary">
                         <i className="bi bi-calendar-x fs-1 d-block mb-2 text-muted opacity-50"></i>
                         <h6 className="fw-semibold mb-1">No se encontraron turnos</h6>
-                        <p className="small text-muted mb-0">Prueba ajustando los filtros de fecha, profesional o estado.</p>
+                        <p className="small text-muted mb-0">Prueba ajustando los filtros de fecha, día, horario, profesional o paciente.</p>
                       </td>
                     </tr>
                   )}
@@ -412,7 +597,7 @@ export const TurnosListPage: React.FC = () => {
                       {turnoParaEstado.pacienteNombre || 'Sin Paciente Asignado (Libre)'}
                     </strong>
                     <small className="text-secondary d-block mt-1">
-                      Dr/a. {turnoParaEstado.medicoNombre} | {new Date(turnoParaEstado.fechaHoraInicio).toLocaleString()}
+                      Dr/a. {turnoParaEstado.medicoNombre} | {new Date(turnoParaEstado.fechaHoraInicio).toLocaleString('es-AR')}
                     </small>
                   </div>
 
