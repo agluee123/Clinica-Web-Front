@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, memo } from 'react';
+import { Link } from 'react-router-dom';
 import { medicosService } from '../../api/medicosService';
 import { catalogosService } from '../../api/catalogosService';
 import { MedicoItem, MedicoCrearEditar, GenerarTurnosLote, CatalogoItem } from '../../types';
@@ -68,6 +69,14 @@ const MedicoRow: React.FC<{
       </td>
       <td className="text-end">
         <div className="btn-group btn-group-sm shadow-xs">
+          <Link
+            to={`/turnos/agenda?medicoId=${medico.medicoId}`}
+            className="btn btn-outline-secondary"
+            title="Configurar Agenda Semanal y Excepciones"
+          >
+            <i className="bi bi-sliders"></i>
+            <span className="d-none d-xl-inline ms-1">Agenda</span>
+          </Link>
           <button
             type="button"
             onClick={() => onGenerarTurnos(medico)}
